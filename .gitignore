@@ -1,0 +1,11 @@
+# result / result-*
+result
+result-*
+
+# direnv
+.direnv/
+
+# editor / OS
+*.swp
+*~
+.DS_Store

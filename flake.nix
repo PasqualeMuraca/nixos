@@ -1,0 +1,60 @@
+{
+  description = "NixOS fleet: rog, nitro, gerry";
+
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
+
+    home-manager = {
+      url = "github:nix-community/home-manager/release-26.11";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    disko = {
+      url = "github:nix-community/disko";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    # NON aggiungere inputs.nixpkgs.follows: serve la revisione esatta
+    # del flake per avere il kernel dalla binary cache.
+    nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
+  };
+
+  outputs =
+    inputs@{ self, nixpkgs, home-manager, disko, ... }:
+    let
+      mkHost =
+        host:
+        nixpkgs.lib.nixosSystem {
+          system = "x86_64-linux";
+          specialArgs = { inherit inputs; };
+          modules = [
+            ./hosts/${host}
+            ./modules/nixos/common.nix
+            ./modules/nixos/kernel.nix
+            ./modules/nixos/nvidia.nix
+            ./modules/nixos/desktop-plasma.nix
+            ./modules/nixos/gaming.nix
+            ./modules/nixos/network.nix
+            ./modules/nixos/snapshots.nix
+            disko.nixosModules.disko
+            home-manager.nixosModules.home-manager
+            {
+              home-manager = {
+                useGlobalPkgs = true;
+                useUserPackages = true;
+                backupFileExtension = "hm-backup";
+                extraSpecialArgs = { inherit inputs; };
+              };
+              home-manager.users.pasquale = ./modules/home/pasquale.nix;
+            }
+          ];
+        };
+    in
+    {
+      nixosConfigurations = {
+        rog = mkHost "rog";
+        nitro = mkHost "nitro";
+        gerry = mkHost "gerry";
+      };
+    };
+}
