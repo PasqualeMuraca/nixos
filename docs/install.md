@@ -6,6 +6,36 @@
 - **Secure Boot disattivato**: Limine non è firmato in questa configurazione.
 - Controlla il disco con `lsblk` prima di lanciare disko.
 
+## Installazione rapida con lo script
+
+Dalla live ISO, con rete attiva:
+
+```bash
+nix --extra-experimental-features "nix-command flakes" shell nixpkgs#git -c \
+  git clone https://github.com/PasqualeMuraca/nixos.git ~/nixos
+cd ~/nixos
+sudo ./install.sh <host>
+```
+
+Per `nitro` e `gerry` serve la chiave age dell'host in un file:
+
+```bash
+sudo ./install.sh nitro --sops-key /percorso/chiave.txt
+```
+
+Lo script fa:
+
+1. controlla che la live sia in UEFI;
+2. rileva il disco (default `/dev/nvme0n1` sui PC, `/dev/vda` sulla VM; se non esiste sceglie un disco non rimovibile o chiede quale usare);
+3. aggiorna `my.disko.device` in `hosts/<host>/default.nix`;
+4. chiede conferma, poi esegue disko e monta i filesystem su `/mnt`;
+5. esegue `nixos-install` usando la cache CachyOS;
+6. copia la chiave sops (se passata con `--sops-key`) e il repo in `/home/pasquale/nixos`.
+
+Opzioni utili: `--disk /dev/sda` (disco esplicito), `--yes` (nessuna conferma), `--no-copy-repo` (non copia il repo).
+
+I passaggi manuali seguenti restano validi come riferimento o se lo script non si può usare.
+
 ## 1. Disco
 
 I dischi sono assunti in base al tipo di macchina:

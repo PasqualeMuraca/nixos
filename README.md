@@ -57,6 +57,17 @@ docs/dns.md                       # DNS Cloudflare DoH
 docs/troubleshooting.md           # verifiche, rollback snapshot, operazioni comuni
 ```
 
+## Installazione rapida (da live ISO, in UEFI)
+
+```bash
+nix --extra-experimental-features "nix-command flakes" shell nixpkgs#git -c \
+  git clone https://github.com/PasqualeMuraca/nixos.git ~/nixos
+cd ~/nixos
+sudo ./install.sh <host>
+```
+
+Per `nitro` e `gerry` aggiungi `--sops-key /percorso/chiave.txt`. Lo script controlla UEFI, rileva il disco, esegue disko e `nixos-install` e copia il repo nel sistema. Dettagli in [docs/install.md](docs/install.md).
+
 ## Comandi comuni
 
 ```bash
