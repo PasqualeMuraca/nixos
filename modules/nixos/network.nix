@@ -18,26 +18,119 @@ in
       type = lib.types.listOf lib.types.str;
       default = [ "192.168.1.1" ];
     };
+
+    wifi = lib.mkOption {
+      type = lib.types.attrsOf (lib.types.submodule {
+        options = {
+          ssid = lib.mkOption {
+            type = lib.types.str;
+            description = "Nome della rete Wi-Fi (SSID).";
+          };
+          psk = lib.mkOption {
+            type = lib.types.nullOr lib.types.str;
+            default = null;
+            description = "Password per WPA2/WPA3-Personal (non serve per eduroam).";
+          };
+          keyMgmt = lib.mkOption {
+            type = lib.types.str;
+            default = "sae";
+            description = ''
+              Metodo di sicurezza NetworkManager:
+              - "sae"      = WPA3-Personal
+              - "wpa-psk"  = WPA2/WPA3 transition
+              - "wpa-eap"  = Enterprise (eduroam)
+            '';
+          };
+          eap = lib.mkOption {
+            type = lib.types.nullOr lib.types.str;
+            default = null;
+            description = "Metodo EAP per reti enterprise, es. \"peap\".";
+          };
+          identity = lib.mkOption {
+            type = lib.types.nullOr lib.types.str;
+            default = null;
+            description = "Identità per eduroam/enterprise, es. utente@universita.it.";
+          };
+          password = lib.mkOption {
+            type = lib.types.nullOr lib.types.str;
+            default = null;
+            description = "Password per eduroam/enterprise.";
+          };
+          phase2Auth = lib.mkOption {
+            type = lib.types.nullOr lib.types.str;
+            default = null;
+            description = "Autenticazione fase 2 per PEAP, es. \"mschapv2\".";
+          };
+          priority = lib.mkOption {
+            type = lib.types.int;
+            default = 40;
+            description = "Priorità autoconnect (più alto = preferito). LAN usa 100.";
+          };
+          staticIPv4 = lib.mkOption {
+            type = lib.types.nullOr lib.types.str;
+            default = null;
+            description = "IP statico opzionale per questo profilo Wi-Fi (null = DHCP).";
+          };
+        };
+      });
+      default = { };
+      description = "Profili Wi-Fi dichiarativi per NetworkManager.";
+    };
   };
 
-  # Profilo NetworkManager "lan-static": vale per qualsiasi scheda ethernet.
-  # In Wi-Fi serve un profilo wifi con SSID/PSK oppure una prenotazione DHCP
-  # sul router per il MAC del portatile.
-  config = lib.mkIf (cfg.staticIPv4 != null) {
-    networking.networkmanager.ensureProfiles.profiles."lan-static" = {
-      connection = {
-        id = "lan-static";
-        type = "ethernet";
-        autoconnect = true;
-        autoconnect-priority = 100;
-      };
-      ipv4 = {
-        method = "manual";
-        addresses = "${cfg.staticIPv4}/24";
-        gateway = cfg.gateway;
-        dns = lib.concatMapStrings (d: "${d};") cfg.dns;
-      };
-      ipv6.method = "auto";
-    };
+  # Profilo ethernet con IP statico, valido su qualsiasi scheda cablata.
+  # I profili Wi-Fi vengono generati da my.networking.wifi.
+  config = {
+    networking.networkmanager.ensureProfiles.profiles =
+      lib.optionalAttrs (cfg.staticIPv4 != null) {
+        "lan-static" = {
+          connection = {
+            id = "lan-static";
+            type = "ethernet";
+            autoconnect = true;
+            autoconnect-priority = 100;
+          };
+          ipv4 = {
+            method = "manual";
+            addresses = "${cfg.staticIPv4}/24";
+            gateway = cfg.gateway;
+            dns = lib.concatMapStrings (d: "${d};") cfg.dns;
+          };
+          ipv6.method = "auto";
+        };
+      }
+      // lib.mapAttrs' (name: w: lib.nameValuePair name {
+        connection = {
+          id = name;
+          type = "wifi";
+          autoconnect = true;
+          autoconnect-priority = w.priority;
+        };
+        wifi = {
+          mode = "infrastructure";
+          ssid = w.ssid;
+        };
+        wifi-security = lib.filterAttrs (_: v: v != null) {
+          key-mgmt = w.keyMgmt;
+          psk = w.psk;
+          eap = w.eap;
+          identity = w.identity;
+          password = w.password;
+          "phase2-auth" = w.phase2Auth;
+        };
+        ipv4 =
+          if w.staticIPv4 != null then
+            {
+              method = "manual";
+              addresses = "${w.staticIPv4}/24";
+              gateway = cfg.gateway;
+              dns = lib.concatMapStrings (d: "${d};") cfg.dns;
+            }
+          else
+            {
+              method = "auto";
+            };
+        ipv6.method = "auto";
+      }) cfg.wifi;
   };
 }

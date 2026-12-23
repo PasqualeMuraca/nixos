@@ -1,6 +1,7 @@
 # ATTENZIONE: /dev/nvme0n1 e' un'assunzione. Controlla con `lsblk` prima di
 # lanciare disko: se il disco si chiama /dev/sda o altro, cambia `device`.
 # Questo file cancella e ripartiziona l'intero disco.
+# Nessuna crittografia: ESP + Btrfs direttamente sulla partizione.
 { lib, ... }:
 {
   disko.devices.disk.main = {
@@ -21,44 +22,39 @@
           };
         };
 
-        luks = {
+        root = {
           size = "100%";
           content = {
-            type = "luks";
-            name = "cryptroot";
-            settings.allowDiscards = true;
-            content = {
-              type = "btrfs";
-              extraArgs = [ "-f" ];
-              subvolumes = {
-                "@" = {
-                  mountpoint = "/";
-                  mountOptions = [
-                    "compress=zstd:3"
-                    "noatime"
-                  ];
-                };
-                "@home" = {
-                  mountpoint = "/home";
-                  mountOptions = [
-                    "compress=zstd:3"
-                    "noatime"
-                  ];
-                };
-                "@nix" = {
-                  mountpoint = "/nix";
-                  mountOptions = [
-                    "compress=zstd:3"
-                    "noatime"
-                  ];
-                };
-                "@snapshots" = {
-                  mountpoint = "/.snapshots";
-                  mountOptions = [
-                    "compress=zstd:3"
-                    "noatime"
-                  ];
-                };
+            type = "btrfs";
+            extraArgs = [ "-f" ];
+            subvolumes = {
+              "@" = {
+                mountpoint = "/";
+                mountOptions = [
+                  "compress=zstd:3"
+                  "noatime"
+                ];
+              };
+              "@home" = {
+                mountpoint = "/home";
+                mountOptions = [
+                  "compress=zstd:3"
+                  "noatime"
+                ];
+              };
+              "@nix" = {
+                mountpoint = "/nix";
+                mountOptions = [
+                  "compress=zstd:3"
+                  "noatime"
+                ];
+              };
+              "@snapshots" = {
+                mountpoint = "/.snapshots";
+                mountOptions = [
+                  "compress=zstd:3"
+                  "noatime"
+                ];
               };
             };
           };
