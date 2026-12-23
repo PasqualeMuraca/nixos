@@ -1,5 +1,4 @@
-{ ... }:
-{
+_: {
   networking.hostName = "nitro";
 
   my = {

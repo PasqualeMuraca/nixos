@@ -101,7 +101,7 @@ in
           ipv4 = {
             method = "manual";
             addresses = "${cfg.staticIPv4}/24";
-            gateway = cfg.gateway;
+            inherit (cfg) gateway;
             ignore-auto-dns = true;
             dns = "127.0.0.1;";
           };
@@ -143,14 +143,16 @@ in
           };
           wifi = {
             mode = "infrastructure";
-            ssid = w.ssid;
+            inherit (w) ssid;
           };
           wifi-security = lib.filterAttrs (_: v: v != null) {
             key-mgmt = w.keyMgmt;
-            psk = w.psk;
-            eap = w.eap;
-            identity = w.identity;
-            password = w.password;
+            inherit (w)
+              psk
+              eap
+              identity
+              password
+              ;
             "phase2-auth" = w.phase2Auth;
           };
           ipv4 =
@@ -159,7 +161,7 @@ in
                 {
                   method = "manual";
                   addresses = "${w.staticIPv4}/24";
-                  gateway = cfg.gateway;
+                  inherit (cfg) gateway;
                 }
               else
                 {

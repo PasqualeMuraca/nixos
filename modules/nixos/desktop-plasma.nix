@@ -1,6 +1,7 @@
-{ ... }:
-{
-  services.xserver.enable = true;
-  services.desktopManager.plasma6.enable = true;
-  services.displayManager.sddm.enable = true;
+_: {
+  services = {
+    xserver.enable = true;
+    desktopManager.plasma6.enable = true;
+    displayManager.sddm.enable = true;
+  };
 }

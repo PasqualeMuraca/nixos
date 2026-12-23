@@ -19,6 +19,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    pre-commit-hooks = {
+      url = "github:cachix/pre-commit-hooks.nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # NON aggiungere inputs.nixpkgs.follows: serve la revisione esatta
     # del flake per avere il kernel dalla binary cache.
     nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
@@ -31,13 +36,26 @@
       home-manager,
       disko,
       sops-nix,
+      pre-commit-hooks,
       ...
     }:
     let
+      system = "x86_64-linux";
+      pkgs = nixpkgs.legacyPackages.${system};
+
+      preCommit = pre-commit-hooks.lib.${system}.run {
+        src = ./.;
+        hooks = {
+          nixfmt.enable = true;
+          statix.enable = true;
+          deadnix.enable = true;
+        };
+      };
+
       mkHost =
         host:
         nixpkgs.lib.nixosSystem {
-          system = "x86_64-linux";
+          inherit system;
           specialArgs = { inherit inputs; };
           modules = [
             ./hosts/${host}
@@ -55,6 +73,7 @@
             sops-nix.nixosModules.sops
             home-manager.nixosModules.home-manager
             {
+              system.configurationRevision = self.rev or self.dirtyRev or "dirty";
               home-manager = {
                 useGlobalPkgs = true;
                 useUserPackages = true;
@@ -74,11 +93,21 @@
         vm = mkHost "vm";
       };
 
-      formatter.x86_64-linux = nixpkgs.legacyPackages.x86_64-linux.nixfmt;
+      # `nix fmt` esegue nixfmt, statix e deadnix su tutti i file.
+      formatter.${system} = preCommit.formatter;
 
       # `nix flake check` valuta ogni host; con --no-build non costruisce nulla.
-      checks.x86_64-linux = nixpkgs.lib.mapAttrs' (
-        name: cfg: nixpkgs.lib.nameValuePair "nixos-${name}" cfg.config.system.build.toplevel
-      ) self.nixosConfigurations;
+      checks.${system} =
+        nixpkgs.lib.mapAttrs' (
+          name: cfg: nixpkgs.lib.nameValuePair "nixos-${name}" cfg.config.system.build.toplevel
+        ) self.nixosConfigurations
+        // {
+          pre-commit = preCommit;
+        };
+
+      devShells.${system}.default = pkgs.mkShell {
+        packages = preCommit.enabledPackages;
+        inherit (preCommit) shellHook;
+      };
     };
 }

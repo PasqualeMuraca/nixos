@@ -13,3 +13,5 @@ jobs:
       - uses: DeterminateSystems/magic-nix-cache-action@main
       - name: Evaluate flake and all hosts
         run: nix flake check --no-build --print-build-logs
+      - name: Lint (nixfmt, statix, deadnix)
+        run: nix build .#checks.x86_64-linux.pre-commit --print-build-logs

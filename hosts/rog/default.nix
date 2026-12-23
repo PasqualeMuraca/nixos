@@ -23,7 +23,9 @@
     powerOnBoot = true;
   };
 
-  # OpenLogi: companion per periferiche Logitech HID++ (udev rules + agent).
+  # OpenLogi: companion per periferiche Logitech HID++.
+  # Il modulo nixpkgs installa pacchetto e regole udev; l'agente utente
+  # `openlogi-agent` lo avviamo qui con un servizio systemd dedicato.
   programs.openlogi.enable = true;
   systemd.user.services.openlogi-agent = {
     description = "OpenLogi background agent (Logitech HID++ device control)";

@@ -1,21 +1,23 @@
 { pkgs, ... }:
 {
-  # Driver base per dischi e periferiche comuni ai PC reali (nvme/ahci/usb).
-  boot.initrd.availableKernelModules = [
-    "nvme"
-    "ahci"
-    "xhci_pci"
-    "usbhid"
-    "sd_mod"
-  ];
+  boot = {
+    # Driver base per dischi e periferiche comuni ai PC reali (nvme/ahci/usb).
+    initrd.availableKernelModules = [
+      "nvme"
+      "ahci"
+      "xhci_pci"
+      "usbhid"
+      "sd_mod"
+    ];
 
-  # Boot UEFI con Limine (al posto di systemd-boot/GRUB).
-  boot.loader.efi.canTouchEfiVariables = true;
-  boot.loader.limine = {
-    enable = true;
-    efiSupport = true;
-    maxGenerations = 15;
-    enableEditor = false;
+    # Boot UEFI con Limine (al posto di systemd-boot/GRUB).
+    loader.efi.canTouchEfiVariables = true;
+    loader.limine = {
+      enable = true;
+      efiSupport = true;
+      maxGenerations = 15;
+      enableEditor = false;
+    };
   };
 
   networking.networkmanager.enable = true;
@@ -28,24 +30,27 @@
 
   # Tastiera: assunto layout italiano. Metti "us" se usi quello americano.
   console.keyMap = "it";
-  services.xserver.xkb.layout = "it";
-
-  # Audio: PipeWire + WirePlumber (lo standard nel 2026, anche per gaming)
-  services.pulseaudio.enable = false;
   security.rtkit.enable = true;
-  services.pipewire = {
-    enable = true;
-    alsa.enable = true;
-    alsa.support32Bit = true;
-    pulse.enable = true;
-    wireplumber.enable = true;
-  };
-
   hardware.graphics.enable = true;
-  services.libinput.enable = true;
-  services.upower.enable = true;
-  services.fstrim.enable = true;
   zramSwap.enable = true;
+
+  services = {
+    xserver.xkb.layout = "it";
+
+    # Audio: PipeWire + WirePlumber (lo standard nel 2026, anche per gaming)
+    pulseaudio.enable = false;
+    pipewire = {
+      enable = true;
+      alsa.enable = true;
+      alsa.support32Bit = true;
+      pulse.enable = true;
+      wireplumber.enable = true;
+    };
+
+    libinput.enable = true;
+    upower.enable = true;
+    fstrim.enable = true;
+  };
 
   nix.settings = {
     experimental-features = [
