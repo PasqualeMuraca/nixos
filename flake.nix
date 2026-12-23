@@ -1,5 +1,5 @@
 {
-  description = "NixOS fleet: rog, nitro, gerry";
+  description = "NixOS fleet: rog, nitro, gerry + VM di test";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
@@ -62,6 +62,7 @@
         rog = mkHost "rog";
         nitro = mkHost "nitro";
         gerry = mkHost "gerry";
+        vm = mkHost "vm";
       };
     };
 }

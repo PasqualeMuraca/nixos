@@ -1,11 +1,13 @@
 { config, lib, pkgs, ... }:
 {
-  # Boot UEFI: le generazioni NixOS compaiono già nel menu di systemd-boot
-  boot.loader.systemd-boot = {
-    enable = true;
-    configurationLimit = 15;
-  };
+  # Boot UEFI con Limine (al posto di systemd-boot/GRUB).
   boot.loader.efi.canTouchEfiVariables = true;
+  boot.loader.limine = {
+    enable = true;
+    efiSupport = true;
+    maxGenerations = 15;
+    enableEditor = false;
+  };
 
   networking.networkmanager.enable = true;
   networking.firewall.enable = true;

@@ -8,8 +8,9 @@ in
       type = lib.types.nullOr lib.types.str;
       default = null;
       example = "192.168.1.2";
-      description = "IP statico sul profilo ethernet (null = DHCP).";
+      description = "IP statico sul profilo ethernet (null = nessun profilo statico).";
     };
+    dhcpEthernet = lib.mkEnableOption "profilo ethernet DHCP con DNS locale (per VM / rete generica)";
     gateway = lib.mkOption {
       type = lib.types.str;
       default = "192.168.1.1";
@@ -99,6 +100,26 @@ in
             method = "manual";
             addresses = "${cfg.staticIPv4}/24";
             gateway = cfg.gateway;
+            ignore-auto-dns = true;
+            dns = "127.0.0.1;";
+          };
+          ipv6 = {
+            method = "auto";
+            ignore-auto-dns = true;
+            dns = "::1;";
+          };
+        };
+      }
+      // lib.optionalAttrs cfg.dhcpEthernet {
+        "lan-dhcp" = {
+          connection = {
+            id = "lan-dhcp";
+            type = "ethernet";
+            autoconnect = true;
+            autoconnect-priority = 100;
+          };
+          ipv4 = {
+            method = "auto";
             ignore-auto-dns = true;
             dns = "127.0.0.1;";
           };
