@@ -14,13 +14,18 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    sops-nix = {
+      url = "github:Mic92/sops-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # NON aggiungere inputs.nixpkgs.follows: serve la revisione esatta
     # del flake per avere il kernel dalla binary cache.
     nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
   };
 
   outputs =
-    inputs@{ self, nixpkgs, home-manager, disko, ... }:
+    inputs@{ self, nixpkgs, home-manager, disko, sops-nix, ... }:
     let
       mkHost =
         host:
@@ -35,8 +40,10 @@
             ./modules/nixos/desktop-plasma.nix
             ./modules/nixos/gaming.nix
             ./modules/nixos/network.nix
+            ./modules/nixos/dns.nix
             ./modules/nixos/snapshots.nix
             disko.nixosModules.disko
+            sops-nix.nixosModules.sops
             home-manager.nixosModules.home-manager
             {
               home-manager = {

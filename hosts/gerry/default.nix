@@ -11,9 +11,10 @@
     networking = {
       wifi = {
         casa = {
-          # TODO: inserire SSID e password del Wi-Fi di casa (WPA3-Personal).
-          ssid = "DA_COMPLETARE_SSID_CASA";
-          psk = "DA_COMPLETARE_PASSWORD_CASA";
+          # SSID e password arrivano da secrets/gerry.yaml tramite sops-nix
+          # (envsubst in ensureProfiles). Non mettere valori in chiaro qui.
+          ssid = "$WIFI_HOME_SSID";
+          psk = "$WIFI_HOME_PSK";
           keyMgmt = "sae"; # WPA3-Personal
           staticIPv4 = "192.168.1.4";
           priority = 50;
@@ -24,9 +25,9 @@
           keyMgmt = "wpa-eap";
           eap = "peap";
           phase2Auth = "mschapv2";
-          # TODO: inserire le credenziali eduroam della tua università.
-          identity = "DA_COMPLETARE@universita.it";
-          password = "DA_COMPLETARE_PASSWORD_EDUROAM";
+          # Identità e password arrivano da secrets/gerry.yaml.
+          identity = "$EDUROAM_IDENTITY";
+          password = "$EDUROAM_PASSWORD";
           priority = 40; # preferisce casa quando è in casa
         };
       };
@@ -38,6 +39,25 @@
   };
 
   services.power-profiles-daemon.enable = true;
+
+  # Segreti cifrati con sops (chiave age privata in /var/lib/sops-nix/key.txt).
+  sops.defaultSopsFile = ../../secrets/gerry.yaml;
+  sops.age.keyFile = "/var/lib/sops-nix/key.txt";
+  sops.secrets = {
+    wifi_home_ssid = { };
+    wifi_home_psk = { };
+    eduroam_identity = { };
+    eduroam_password = { };
+  };
+  sops.templates."wifi-env".content = ''
+    WIFI_HOME_SSID="${config.sops.placeholder.wifi_home_ssid}"
+    WIFI_HOME_PSK="${config.sops.placeholder.wifi_home_psk}"
+    EDUROAM_IDENTITY="${config.sops.placeholder.eduroam_identity}"
+    EDUROAM_PASSWORD="${config.sops.placeholder.eduroam_password}"
+  '';
+  networking.networkmanager.ensureProfiles.environmentFiles = [
+    config.sops.templates."wifi-env".path
+  ];
 
   boot.initrd.availableKernelModules = [
     "nvme"

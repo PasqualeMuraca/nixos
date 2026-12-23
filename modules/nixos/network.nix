@@ -14,10 +14,6 @@ in
       type = lib.types.str;
       default = "192.168.1.1";
     };
-    dns = lib.mkOption {
-      type = lib.types.listOf lib.types.str;
-      default = [ "192.168.1.1" ];
-    };
 
     wifi = lib.mkOption {
       type = lib.types.attrsOf (lib.types.submodule {
@@ -94,9 +90,12 @@ in
             method = "manual";
             addresses = "${cfg.staticIPv4}/24";
             gateway = cfg.gateway;
-            dns = lib.concatMapStrings (d: "${d};") cfg.dns;
+            ignore-auto-dns = true;
           };
-          ipv6.method = "auto";
+          ipv6 = {
+            method = "auto";
+            ignore-auto-dns = true;
+          };
         };
       }
       // lib.mapAttrs' (name: w: lib.nameValuePair name {
@@ -124,13 +123,17 @@ in
               method = "manual";
               addresses = "${w.staticIPv4}/24";
               gateway = cfg.gateway;
-              dns = lib.concatMapStrings (d: "${d};") cfg.dns;
+              ignore-auto-dns = true;
             }
           else
             {
               method = "auto";
+              ignore-auto-dns = true;
             };
-        ipv6.method = "auto";
+        ipv6 = {
+          method = "auto";
+          ignore-auto-dns = true;
+        };
       }) cfg.wifi;
   };
 }

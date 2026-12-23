@@ -16,9 +16,11 @@ Cosa include:
 - **Bluetooth**: abilitato su `rog` per Galaxy Buds 2, mouse e tastiera Logitech.
 - **OpenLogi**: installato su `rog` (`programs.openlogi.enable = true`) con agente utente e regole udev.
 - **Audio**: PipeWire + WirePlumber (+ PulseAudio compat).
+- **DNS**: Cloudflare 1.1.1.1 su tutti gli host, solo via DoH (DNS-over-HTTPS) IPv4 e IPv6 con DNSSEC e resolver locale `dnscrypt-proxy`.
 - **Lingua/formati**: inglese (`en_US.UTF-8`), data `gg/mm/aaaa` e orario 24h (via `LC_TIME=en_GB.UTF-8` e `plasma-localerc`).
 - **Disco**: GPT + ESP 1G su `/boot` + Btrfs **senza cifratura** con subvolume `@`, `@home`, `@nix`, `@snapshots`.
 - **Snapshot**: Snapper su `/` e `/home`, autoScrub Btrfs.
+- **Segreti**: Wi-Fi ed eduroam cifrati con `sops-nix` e chiavi `age` per host (`secrets/nitro.yaml`, `secrets/gerry.yaml`).
 - **Gaming** (`rog` e `nitro`): Steam, GameMode, Gamescope, MangoHud, 32-bit.
 - **Home Manager**: `pasquale` con tool da sviluppo (git, neovim, python, node, rust, ...).
 
@@ -33,8 +35,12 @@ modules/nixos/nvidia.nix          # driver NVIDIA + PRIME opzionale
 modules/nixos/desktop-plasma.nix  # Plasma 6 + SDDM
 modules/nixos/gaming.nix          # stack gaming
 modules/nixos/network.nix         # profili NetworkManager LAN + Wi-Fi
+modules/nixos/dns.nix             # Cloudflare DoH (dnscrypt-proxy)
 modules/nixos/snapshots.nix       # Snapper + autoScrub
 modules/home/pasquale.nix         # Home Manager utente pasquale
+.sops.yaml                        # chiavi pubbliche age per la cifratura sops
+secrets/nitro.yaml                # segreti cifrati di nitro
+secrets/gerry.yaml                # segreti cifrati di gerry
 hosts/rog/    {default.nix, disko.nix}
 hosts/nitro/  {default.nix, disko.nix}
 hosts/gerry/  {default.nix, disko.nix}
@@ -54,50 +60,76 @@ Se il disco è `/dev/sda` o un altro NVMe, cambia `device` in `hosts/<host>/disk
 
 Il layout è: ESP 1G formattata FAT32 montata su `/boot`, resto del disco in Btrfs con subvolume `@`, `@home`, `@nix`, `@snapshots`. **Non c'è cifratura del disco.**
 
-### 2. Wi-Fi (nitro e gerry)
+### 2. Wi-Fi, eduroam e segreti con sops
 
-I profili Wi-Fi sono dichiarati in `modules/nixos/network.nix` e configurati negli host:
+I profili Wi-Fi sono dichiarati in `modules/nixos/network.nix` e configurati negli host, ma **SSID, password e credenziali non sono in chiaro**:
 
-- `nitro`: profilo `casa`, WPA3-Personal (`keyMgmt = "sae"`), DHCP. La LAN resta prioritaria (100 contro 50), quindi quando il cavo è inserito usa l'ethernet statico `.3`; quando è scollegato passa al Wi-Fi di casa.
-- `gerry`: profilo `casa` (WPA3-Personal, IP statico `.4` in 24 bit, gateway/DNS `192.168.1.1`) e profilo `eduroam` (WPA2/WPA3 Enterprise, PEAP + MSCHAPv2, DHCP). Casa ha priorità 50, eduroam 40.
+- `nitro`: profilo `casa`, WPA3-Personal (`keyMgmt = "sae"`), DHCP. La LAN resta prioritaria (100 contro 50), quindi quando il cavo è inserito usa l'ethernet statico `.3`; quando è scollegato passa al Wi-Fi di casa. I valori arrivano da `secrets/nitro.yaml` cifrato.
+- `gerry`: profilo `casa` (WPA3-Personal, IP statico `.4` in 24 bit) e profilo `eduroam` (WPA2/WPA3 Enterprise, PEAP + MSCHAPv2, DHCP). Casa ha priorità 50, eduroam 40. I valori arrivano da `secrets/gerry.yaml` cifrato.
+- `rog` non ha profili Wi-Fi: usa solo LAN statica e Bluetooth.
 
-Dato che non hai ancora fornito le credenziali, nel repo ci sono segnaposto `DA_COMPLETARE_...` da sostituire:
+I file cifrati sono creati con `sops` e le chiavi pubbliche `age` sono in `.sops.yaml`. Le chiavi **private** `age` NON sono nel repo: vanno conservate in KeePassXC e, per `nitro` e `gerry`, copiate sul PC in `/var/lib/sops-nix/key.txt` (root, permessi 600). Il file `secrets/*.yaml` contiene al momento segnaposto cifrati (`DA_COMPLETARE_...`) e va modificato con `sops` prima dell'installazione.
 
-```nix
-# hosts/nitro/default.nix
-wifi.casa = {
-  ssid = "IL_TUO_SSID";
-  psk = "LA_TUA_PASSWORD";
-  keyMgmt = "sae";
-  priority = 50;
-};
+#### Come modificare le password cifrate
 
-# hosts/gerry/default.nix
-wifi = {
-  casa = {
-    ssid = "IL_TUO_SSID";
-    psk = "LA_TUA_PASSWORD";
-    keyMgmt = "sae";
-    staticIPv4 = "192.168.1.4";
-    priority = 50;
-  };
-  eduroam = {
-    ssid = "eduroam";
-    keyMgmt = "wpa-eap";
-    eap = "peap";
-    phase2Auth = "mschapv2";
-    identity = "TUO_UTENTE@universita.it";
-    password = "TUA_PASSWORD_EDUROAM";
-    priority = 40;
-  };
-};
-```
+1. Metti la chiave privata `age` dell'host in un file locale (fuori dal repo), per esempio in WSL/Linux:
+
+   ```bash
+   mkdir -p ~/.config/sops/age
+   chmod 700 ~/.config/sops/age
+   # incolla qui dentro la riga AGE-SECRET-KEY-... dell'host
+   nano ~/.config/sops/age/keys.txt
+   chmod 600 ~/.config/sops/age/keys.txt
+   ```
+
+   In alternativa puoi impostare `SOPS_AGE_KEY_FILE=/percorso/chiave.txt` o `SOPS_AGE_KEY=AGE-SECRET-KEY-...` senza salvare il file.
+
+2. Dalla radice del repo apri il file cifrato con `sops`:
+
+   ```bash
+   nix shell nixpkgs#sops -c sops secrets/nitro.yaml
+   # oppure
+   nix shell nixpkgs#sops -c sops secrets/gerry.yaml
+   ```
+
+   `sops` decifra in memoria, apre l'editor, e quando salvi ri-cifra automaticamente per la chiave pubblica dell'host. Sostituisci:
+   - `wifi_home_ssid`: nome del Wi-Fi di casa (anche con spazi)
+   - `wifi_home_psk`: password Wi-Fi (WPA3/WPA2)
+   - `eduroam_identity`: utente eduroam (es. `nome.cognome@universita.it`)
+   - `eduroam_password`: password eduroam
+
+3. Verifica il contenuto decifrato senza modificarlo:
+
+   ```bash
+   nix shell nixpkgs#sops -c sops -d secrets/nitro.yaml
+   ```
+
+4. Su ogni PC `nitro`/`gerry` la chiave privata deve stare in `/var/lib/sops-nix/key.txt`:
+
+   ```bash
+   sudo mkdir -p /var/lib/sops-nix
+   sudo chmod 700 /var/lib/sops-nix
+   sudo tee /var/lib/sops-nix/key.txt >/dev/null
+   # incolla la riga AGE-SECRET-KEY-... dell'host e premi Ctrl-D
+   sudo chmod 600 /var/lib/sops-nix/key.txt
+   ```
+
+   In fase di installazione da live, fallo su `/mnt` **prima** di `nixos-install`:
+
+   ```bash
+   sudo install -d -m 700 /mnt/var/lib/sops-nix
+   sudo tee /mnt/var/lib/sops-nix/key.txt >/dev/null
+   sudo chmod 600 /mnt/var/lib/sops-nix/key.txt
+   ```
+
+   `sops-nix` usa la chiave all'attivazione per decifrare i segreti e generare `/run/secrets-rendered/wifi-env`, che `NetworkManager-ensure-profiles` usa con `envsubst` nei profili Wi-Fi. Dopo aver modificato `secrets/*.yaml`, esegui `sudo nixos-rebuild switch --flake ~/nixos#<host>` e, se necessario, riavvia o `sudo systemctl restart NetworkManager`.
 
 Note:
 
-- Se il router di casa non accetta `sae` (WPA3 puro) ma è WPA2/WPA3 misto, prova `keyMgmt = "wpa-psk"`.
-- Per eduroam la configurazione varia per università: se la tua usa un altro metodo EAP (es. TTLS/PAP) o un certificato, vanno cambiati `eap`, `phase2Auth` e aggiunti i campi relativi.
-- Le password Wi-Fi/eduroam sono scritte nel repo e quindi anche nello store Nix: non condividere il repo pubblico con queste credenziali. In futuro si possono spostare fuori con sops-nix/agenix.
+- Non committare mai `keys.txt` o file `AGE-SECRET-KEY-...`. Conserva le chiavi private in KeePassXC.
+- Ogni host ha la propria chiave: `nitro` non può decifrare i segreti di `gerry` e viceversa.
+- Se il router di casa non accetta `sae` (WPA3 puro) ma è WPA2/WPA3 misto, cambia `keyMgmt = "wpa-psk"` in `modules/nixos/network.nix` o nell'host.
+- Per eduroam la configurazione varia per università: se la tua usa un altro metodo EAP (es. TTLS/PAP) o un certificato, vanno cambiati `eap`, `phase2Auth` e aggiunti i campi relativi; chiedi le istruzioni IT della tua università.
 - `gerry` non ha LAN: nessun profilo ethernet. `rog` usa solo LAN statica; la scheda Wi-Fi/Bluetooth è usata solo per il Bluetooth e non ha profili Wi-Fi configurati.
 - Il gateway `192.168.1.1` è assunto; verificalo sul router.
 
@@ -129,7 +161,29 @@ programs.openlogi.enable = true;
 
 Questo installa il pacchetto e le regole udev necessarie. È anche aggiunto un servizio systemd utente `openlogi-agent` che parte con `graphical-session.target`. L'app grafica si chiama `openlogi-desktop` (voce nel menu applicazioni). Nota: OpenLogi e Solaar/Logi Options+ non devono essere eseguiti insieme; qui c'è solo OpenLogi.
 
-### 5. Crittografia
+### 5. DNS Cloudflare cifrato (tutti gli host)
+
+`modules/nixos/dns.nix` configura `dnscrypt-proxy` come resolver locale:
+
+- ascolta su `127.0.0.1:53` e `[::1]:53` (IPv4 e IPv6);
+- inoltra tutte le query a Cloudflare tramite **DoH (DNS-over-HTTPS)** su HTTPS/443 usando i server `cloudflare` e `cloudflare-ipv6`;
+- richiede **DNSSEC**, server **senza log** e **senza filtri**;
+- usa come bootstrap solo gli IP Cloudflare `1.1.1.1`, `1.0.0.1`, `2606:4700:4700::1111`, `2606:4700:4700::1001`;
+- `ignore_system_dns = true`: non usa mai i DNS ricevuti da DHCP;
+- `networking.nameservers = [ "127.0.0.1" "::1" ]` e `networking.resolvconf.useLocalResolver = true`: `/etc/resolv.conf` contiene solo il resolver locale;
+- i profili NetworkManager hanno `ignore-auto-dns = true` su IPv4 e IPv6.
+
+Precisazione: DoH e DoT (DNS-over-TLS) sono trasporti alternativi, non si usano insieme per la stessa query; qui è scelto DoH, che è cifrato e supportato da Cloudflare su IPv4 e IPv6. DNSSEC è richiesto lato Cloudflare; il resolver locale aggiunge `trust-ad` via `useLocalResolver`. Non c'è fallback in chiaro: se `dnscrypt-proxy` non parte, i nomi non si risolvono finché non torna attivo. Dopo l'installazione puoi verificare con:
+
+```bash
+cat /etc/resolv.conf          # deve mostrare 127.0.0.1 e ::1
+systemctl status dnscrypt-proxy
+resolvectl status             # se systemd-resolved non è usato, usa: getent hosts example.com
+```
+
+(Il comando `resolvectl` funziona solo se `systemd-resolved` è attivo; su questi host il resolver è `dnscrypt-proxy`, quindi basta `getent`/`dig`.)
+
+### 6. Crittografia del disco
 
 Non è presente su nessun host, come richiesto. In `disko.nix` la partizione `root` contiene direttamente il filesystem Btrfs.
 
@@ -144,7 +198,7 @@ Non è presente su nessun host, come richiesto. In `disko.nix` la partizione `ro
      --mode disko ./hosts/rog/disko.nix
    ```
 
-4. Installa NixOS:
+4. Se installi `nitro` o `gerry`, prima di `nixos-install` copia la chiave `age` dell'host in `/mnt/var/lib/sops-nix/key.txt` (vedi sezione 2). Poi installa NixOS:
 
    ```bash
    sudo nixos-install --flake .#rog --root /mnt
@@ -163,10 +217,11 @@ Non è presente su nessun host, come richiesto. In `disko.nix` la partizione `ro
 ## Cose da verificare / completare
 
 1. **Disco**: `/dev/nvme0n1` è un'assunzione.
-2. **Wi-Fi**: sostituire SSID/password casa e credenziali eduroam nei file host; per eduroam verificare il metodo EAP della propria università.
-3. **`gerry`**: CPU Intel Core i3 → `hardware.cpu.intel.updateMicrocode = true`; grafica integrata Intel. Se il i3 fosse più vecchio di Haswell, cambiare la variante kernel da `bore-lto-x86_64-v3` a `bore-lto`.
-4. **`nitro` PRIME**: verificare i PCI bus ID con `lspci -D | grep -E 'VGA|3D'` e eventualmente correggere `intelBusId` / `nvidiaBusId`.
-5. **`nitro` schermi**: verificare che i 2 monitor esterni si accendano in `prime.mode = "offload"`; altrimenti provare `sync`.
-6. **Tastiera**: assunto layout italiano (`it`) in `modules/nixos/common.nix`; cambiare se serve.
-7. **Password**: `pasquale` è debole e visibile nel repo; cambiarla al primo login.
-8. **Driver NVIDIA + kernel CachyOS**: a ogni bump del kernel il driver NVIDIA può dover essere ricompilato in locale.
+2. **Segreti**: inserire SSID/password casa e credenziali eduroam nei file cifrati con `sops` (`secrets/nitro.yaml`, `secrets/gerry.yaml`), non nei file `.nix`; copiare la chiave age dell'host in `/var/lib/sops-nix/key.txt`. Per eduroam verificare il metodo EAP della propria università.
+3. **DNS**: verificare dopo il boot che `dnscrypt-proxy` sia attivo e `/etc/resolv.conf` contenga `127.0.0.1` e `::1`; in assenza di IPv6 il resolver IPv6 locale resta comunque in ascolto su `::1`.
+4. **`gerry`**: CPU Intel Core i3 → `hardware.cpu.intel.updateMicrocode = true`; grafica integrata Intel. Se il i3 fosse più vecchio di Haswell, cambiare la variante kernel da `bore-lto-x86_64-v3` a `bore-lto`.
+5. **`nitro` PRIME**: verificare i PCI bus ID con `lspci -D | grep -E 'VGA|3D'` e eventualmente correggere `intelBusId` / `nvidiaBusId`.
+6. **`nitro` schermi**: verificare che i 2 monitor esterni si accendano in `prime.mode = "offload"`; altrimenti provare `sync`.
+7. **Tastiera**: assunto layout italiano (`it`) in `modules/nixos/common.nix`; cambiare se serve.
+8. **Password**: `pasquale` è debole e visibile nel repo; cambiarla al primo login.
+9. **Driver NVIDIA + kernel CachyOS**: a ogni bump del kernel il driver NVIDIA può dover essere ricompilato in locale.

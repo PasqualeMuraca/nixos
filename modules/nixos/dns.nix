@@ -1,0 +1,54 @@
+# DNS cifrato con Cloudflare su tutti gli host:
+# - dnscrypt-proxy ascolta in locale (127.0.0.1 e ::1) e inoltra via DoH
+#   (DNS-over-HTTPS, HTTP/2 su TLS 443) verso Cloudflare, sia IPv4 che IPv6.
+# - DNSSEC richiesto; server senza log e senza filtri.
+# - /etc/resolv.conf punta solo al resolver locale (nessun DNS DHCP in chiaro).
+{ config, lib, pkgs, ... }:
+{
+  services.dnscrypt-proxy = {
+    enable = true;
+    settings = {
+      listen_addresses = [
+        "127.0.0.1:53"
+        "[::1]:53"
+      ];
+
+      # Entrambi gli endpoint Cloudflare 1.1.1.1 (IPv4 e IPv6).
+      server_names = [
+        "cloudflare"
+        "cloudflare-ipv6"
+      ];
+
+      ipv4_servers = true;
+      ipv6_servers = true;
+      dnscrypt_servers = false;
+      doh_servers = true;
+      odoh_servers = false;
+
+      require_dnssec = true;
+      require_nolog = true;
+      require_nofilter = true;
+
+      # Bootstrap e raggiungibilita': solo verso Cloudflare, mai DNS di sistema.
+      bootstrap_resolvers = [
+        "1.1.1.1:53"
+        "1.0.0.1:53"
+        "[2606:4700:4700::1111]:53"
+        "[2606:4700:4700::1001]:53"
+      ];
+      ignore_system_dns = true;
+      netprobe_timeout = 60;
+      netprobe_address = "1.1.1.1:53";
+
+      cache = true;
+      cache_size = 4096;
+    };
+  };
+
+  # Tutto il sistema usa il resolver locale (dnscrypt-proxy).
+  networking.nameservers = [
+    "127.0.0.1"
+    "::1"
+  ];
+  networking.resolvconf.useLocalResolver = true;
+}

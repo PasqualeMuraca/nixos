@@ -1,0 +1,12 @@
+keys:
+  - &rog age1zy6gws6v8ka5x7ydfvkd4cazsamvx2c687c7ujyuz9lm4th44djq6m7sy2
+  - &nitro age1danepr55ka8snq0xvrh0revmrsmky6y8ym9a87qdmkcs96lrlfss05wwc5
+  - &gerry age19f7m4d9x5r38g4686vdktxec45m9kls82yfzwpq96cpgxnr6epsscf4tyu
+
+creation_rules:
+  - path_regex: secrets/rog\.yaml$
+    age: *rog
+  - path_regex: secrets/nitro\.yaml$
+    age: *nitro
+  - path_regex: secrets/gerry\.yaml$
+    age: *gerry

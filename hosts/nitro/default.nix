@@ -10,9 +10,10 @@
       staticIPv4 = "192.168.1.3";
 
       wifi.casa = {
-        # TODO: inserire SSID e password del Wi-Fi di casa (WPA3-Personal).
-        ssid = "DA_COMPLETARE_SSID_CASA";
-        psk = "DA_COMPLETARE_PASSWORD_CASA";
+        # SSID e password arrivano da secrets/nitro.yaml tramite sops-nix
+        # (envsubst in ensureProfiles). Non mettere valori in chiaro qui.
+        ssid = "$WIFI_HOME_SSID";
+        psk = "$WIFI_HOME_PSK";
         keyMgmt = "sae"; # WPA3-Personal
         priority = 50; # più bassa della LAN (100): a casa preferisce il cavo
       };
@@ -40,6 +41,21 @@
 
   services.thermald.enable = true;
   services.power-profiles-daemon.enable = true;
+
+  # Segreti cifrati con sops (chiave age privata in /var/lib/sops-nix/key.txt).
+  sops.defaultSopsFile = ../../secrets/nitro.yaml;
+  sops.age.keyFile = "/var/lib/sops-nix/key.txt";
+  sops.secrets = {
+    wifi_home_ssid = { };
+    wifi_home_psk = { };
+  };
+  sops.templates."wifi-env".content = ''
+    WIFI_HOME_SSID="${config.sops.placeholder.wifi_home_ssid}"
+    WIFI_HOME_PSK="${config.sops.placeholder.wifi_home_psk}"
+  '';
+  networking.networkmanager.ensureProfiles.environmentFiles = [
+    config.sops.templates."wifi-env".path
+  ];
 
   boot.initrd.availableKernelModules = [
     "nvme"
