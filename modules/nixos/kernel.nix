@@ -1,4 +1,10 @@
-{ config, lib, pkgs, inputs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  inputs,
+  ...
+}:
 let
   cfg = config.my.kernel;
 in
@@ -25,8 +31,7 @@ in
   config = {
     nixpkgs.overlays = [ inputs.nix-cachyos-kernel.overlays.pinned ];
 
-    boot.kernelPackages =
-      pkgs.cachyosKernels."linuxPackages-cachyos-${cfg.variant}";
+    boot.kernelPackages = pkgs.cachyosKernels."linuxPackages-cachyos-${cfg.variant}";
 
     nix.settings.extra-substituters = [ "https://cache.lantian.pub/lantian" ];
     nix.settings.extra-trusted-public-keys = [

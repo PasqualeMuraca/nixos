@@ -1,7 +1,5 @@
-{ config, lib, pkgs, ... }:
+{ ... }:
 {
-  imports = [ ./disko.nix ];
-
   networking.hostName = "vm";
 
   my = {
@@ -9,23 +7,19 @@
     # fisica, niente gaming. DNS Cloudflare DoH come sugli altri host.
     networking.dhcpEthernet = true;
 
+    # Disco virtio tipico di QEMU/KVM; con SATA/SCSI (VirtualBox, VMware,
+    # Hyper-V) può essere /dev/sda: controlla con `lsblk` prima di disko.
+    disko.device = "/dev/vda";
+
     # Variante generica x86-64 (non richiede CPU x86-64-v3 come sui PC reali).
     kernel.variant = "bore-lto";
-
-    nvidia.enable = false;
-    gaming.enable = false;
-    snapshots.enable = true; # testa anche Btrfs + Snapper
   };
 
-  # Driver per dischi e periferiche virtuali comuni (QEMU/KVM, SATA, SCSI, USB).
+  # Driver aggiuntivi per periferiche virtuali (QEMU/KVM, SCSI).
+  # I moduli base (ahci, nvme, xhci_pci, ...) arrivano da common.nix.
   boot.initrd.availableKernelModules = [
     "virtio_pci"
     "virtio_blk"
     "virtio_scsi"
-    "ahci"
-    "xhci_pci"
-    "usbhid"
-    "sd_mod"
-    "nvme"
   ];
 }

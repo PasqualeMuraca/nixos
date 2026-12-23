@@ -25,7 +25,14 @@
   };
 
   outputs =
-    inputs@{ self, nixpkgs, home-manager, disko, sops-nix, ... }:
+    inputs@{
+      self,
+      nixpkgs,
+      home-manager,
+      disko,
+      sops-nix,
+      ...
+    }:
     let
       mkHost =
         host:
@@ -35,11 +42,13 @@
           modules = [
             ./hosts/${host}
             ./modules/nixos/common.nix
+            ./modules/nixos/disko.nix
             ./modules/nixos/kernel.nix
             ./modules/nixos/nvidia.nix
             ./modules/nixos/desktop-plasma.nix
             ./modules/nixos/gaming.nix
             ./modules/nixos/network.nix
+            ./modules/nixos/wifi-secrets.nix
             ./modules/nixos/dns.nix
             ./modules/nixos/snapshots.nix
             disko.nixosModules.disko
@@ -64,5 +73,12 @@
         gerry = mkHost "gerry";
         vm = mkHost "vm";
       };
+
+      formatter.x86_64-linux = nixpkgs.legacyPackages.x86_64-linux.nixfmt;
+
+      # `nix flake check` valuta ogni host; con --no-build non costruisce nulla.
+      checks.x86_64-linux = nixpkgs.lib.mapAttrs' (
+        name: cfg: nixpkgs.lib.nameValuePair "nixos-${name}" cfg.config.system.build.toplevel
+      ) self.nixosConfigurations;
     };
 }

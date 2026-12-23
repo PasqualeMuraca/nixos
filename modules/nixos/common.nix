@@ -1,5 +1,14 @@
-{ config, lib, pkgs, ... }:
+{ pkgs, ... }:
 {
+  # Driver base per dischi e periferiche comuni ai PC reali (nvme/ahci/usb).
+  boot.initrd.availableKernelModules = [
+    "nvme"
+    "ahci"
+    "xhci_pci"
+    "usbhid"
+    "sd_mod"
+  ];
+
   # Boot UEFI con Limine (al posto di systemd-boot/GRUB).
   boot.loader.efi.canTouchEfiVariables = true;
   boot.loader.limine = {
@@ -39,7 +48,10 @@
   zramSwap.enable = true;
 
   nix.settings = {
-    experimental-features = [ "nix-command" "flakes" ];
+    experimental-features = [
+      "nix-command"
+      "flakes"
+    ];
     auto-optimise-store = true;
   };
   nix.gc = {
@@ -52,7 +64,14 @@
   users.users.pasquale = {
     isNormalUser = true;
     description = "Pasquale";
-    extraGroups = [ "wheel" "networkmanager" "video" "render" "input" "audio" ];
+    extraGroups = [
+      "wheel"
+      "networkmanager"
+      "video"
+      "render"
+      "input"
+      "audio"
+    ];
     # sha512-crypt di "pasquale": cambiala al primo login con `passwd`
     hashedPassword = "$6$NPg8uSje03afPviF$kB78.YH0l0idfbHJFDQtWkgrjKFpWNPVYgDZYsm3xZW6EzTZod1hIQDsWr5X3zWSyCyjF1UHLfSsEmxExn94Y.";
   };

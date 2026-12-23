@@ -1,4 +1,4 @@
-{ config, lib, pkgs, ... }:
+{ config, lib, ... }:
 let
   cfg = config.my.networking;
 in
@@ -17,68 +17,70 @@ in
     };
 
     wifi = lib.mkOption {
-      type = lib.types.attrsOf (lib.types.submodule {
-        options = {
-          ssid = lib.mkOption {
-            type = lib.types.str;
-            description = "Nome della rete Wi-Fi (SSID).";
+      type = lib.types.attrsOf (
+        lib.types.submodule {
+          options = {
+            ssid = lib.mkOption {
+              type = lib.types.str;
+              description = "Nome della rete Wi-Fi (SSID).";
+            };
+            psk = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              description = "Password per WPA2/WPA3-Personal (non serve per eduroam).";
+            };
+            keyMgmt = lib.mkOption {
+              type = lib.types.str;
+              default = "sae";
+              description = ''
+                Metodo di sicurezza NetworkManager:
+                - "sae"      = WPA3-Personal
+                - "wpa-psk"  = WPA2/WPA3 transition
+                - "wpa-eap"  = Enterprise (eduroam)
+              '';
+            };
+            eap = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              description = "Metodo EAP per reti enterprise, es. \"peap\".";
+            };
+            identity = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              description = "Identità per eduroam/enterprise, es. utente@universita.it.";
+            };
+            password = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              description = "Password per eduroam/enterprise.";
+            };
+            phase2Auth = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              description = "Autenticazione fase 2 per PEAP, es. \"mschapv2\".";
+            };
+            priority = lib.mkOption {
+              type = lib.types.int;
+              default = 40;
+              description = "Priorità autoconnect (più alto = preferito). LAN usa 100.";
+            };
+            staticIPv4 = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              description = "IP statico opzionale per questo profilo Wi-Fi (null = DHCP).";
+            };
+            useLocalDns = lib.mkOption {
+              type = lib.types.bool;
+              default = true;
+              description = ''
+                true  = usa il resolver locale cifrato (Cloudflare DoH via dnscrypt-proxy)
+                        e ignora i DNS forniti dalla rete.
+                false = usa IP e DNS forniti dalla rete (DHCP/RDNSS), es. eduroam.
+              '';
+            };
           };
-          psk = lib.mkOption {
-            type = lib.types.nullOr lib.types.str;
-            default = null;
-            description = "Password per WPA2/WPA3-Personal (non serve per eduroam).";
-          };
-          keyMgmt = lib.mkOption {
-            type = lib.types.str;
-            default = "sae";
-            description = ''
-              Metodo di sicurezza NetworkManager:
-              - "sae"      = WPA3-Personal
-              - "wpa-psk"  = WPA2/WPA3 transition
-              - "wpa-eap"  = Enterprise (eduroam)
-            '';
-          };
-          eap = lib.mkOption {
-            type = lib.types.nullOr lib.types.str;
-            default = null;
-            description = "Metodo EAP per reti enterprise, es. \"peap\".";
-          };
-          identity = lib.mkOption {
-            type = lib.types.nullOr lib.types.str;
-            default = null;
-            description = "Identità per eduroam/enterprise, es. utente@universita.it.";
-          };
-          password = lib.mkOption {
-            type = lib.types.nullOr lib.types.str;
-            default = null;
-            description = "Password per eduroam/enterprise.";
-          };
-          phase2Auth = lib.mkOption {
-            type = lib.types.nullOr lib.types.str;
-            default = null;
-            description = "Autenticazione fase 2 per PEAP, es. \"mschapv2\".";
-          };
-          priority = lib.mkOption {
-            type = lib.types.int;
-            default = 40;
-            description = "Priorità autoconnect (più alto = preferito). LAN usa 100.";
-          };
-          staticIPv4 = lib.mkOption {
-            type = lib.types.nullOr lib.types.str;
-            default = null;
-            description = "IP statico opzionale per questo profilo Wi-Fi (null = DHCP).";
-          };
-          useLocalDns = lib.mkOption {
-            type = lib.types.bool;
-            default = true;
-            description = ''
-              true  = usa il resolver locale cifrato (Cloudflare DoH via dnscrypt-proxy)
-                      e ignora i DNS forniti dalla rete.
-              false = usa IP e DNS forniti dalla rete (DHCP/RDNSS), es. eduroam.
-            '';
-          };
-        };
-      });
+        }
+      );
       default = { };
       description = "Profili Wi-Fi dichiarativi per NetworkManager.";
     };
@@ -130,47 +132,52 @@ in
           };
         };
       }
-      // lib.mapAttrs' (name: w: lib.nameValuePair name {
-        connection = {
-          id = name;
-          type = "wifi";
-          autoconnect = true;
-          autoconnect-priority = w.priority;
-        };
-        wifi = {
-          mode = "infrastructure";
-          ssid = w.ssid;
-        };
-        wifi-security = lib.filterAttrs (_: v: v != null) {
-          key-mgmt = w.keyMgmt;
-          psk = w.psk;
-          eap = w.eap;
-          identity = w.identity;
-          password = w.password;
-          "phase2-auth" = w.phase2Auth;
-        };
-        ipv4 =
-          (if w.staticIPv4 != null then
-            {
-              method = "manual";
-              addresses = "${w.staticIPv4}/24";
-              gateway = cfg.gateway;
-            }
-          else
-            {
-              method = "auto";
-            })
+      // lib.mapAttrs' (
+        name: w:
+        lib.nameValuePair name {
+          connection = {
+            id = name;
+            type = "wifi";
+            autoconnect = true;
+            autoconnect-priority = w.priority;
+          };
+          wifi = {
+            mode = "infrastructure";
+            ssid = w.ssid;
+          };
+          wifi-security = lib.filterAttrs (_: v: v != null) {
+            key-mgmt = w.keyMgmt;
+            psk = w.psk;
+            eap = w.eap;
+            identity = w.identity;
+            password = w.password;
+            "phase2-auth" = w.phase2Auth;
+          };
+          ipv4 =
+            (
+              if w.staticIPv4 != null then
+                {
+                  method = "manual";
+                  addresses = "${w.staticIPv4}/24";
+                  gateway = cfg.gateway;
+                }
+              else
+                {
+                  method = "auto";
+                }
+            )
+            // lib.optionalAttrs w.useLocalDns {
+              ignore-auto-dns = true;
+              dns = "127.0.0.1;";
+            };
+          ipv6 = {
+            method = "auto";
+          }
           // lib.optionalAttrs w.useLocalDns {
             ignore-auto-dns = true;
-            dns = "127.0.0.1;";
+            dns = "::1;";
           };
-        ipv6 = {
-          method = "auto";
         }
-        // lib.optionalAttrs w.useLocalDns {
-          ignore-auto-dns = true;
-          dns = "::1;";
-        };
-      }) cfg.wifi;
+      ) cfg.wifi;
   };
 }

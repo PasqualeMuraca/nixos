@@ -33,21 +33,23 @@ Cosa include:
 flake.nix
 flake.lock
 modules/nixos/common.nix          # base comune a tutti gli host (Limine, locale, utente, ...)
+modules/nixos/disko.nix           # layout disco condiviso (my.disko.device)
 modules/nixos/kernel.nix          # kernel CachyOS
 modules/nixos/nvidia.nix          # driver NVIDIA + PRIME opzionale
 modules/nixos/desktop-plasma.nix  # Plasma 6 + SDDM
 modules/nixos/gaming.nix          # stack gaming
 modules/nixos/network.nix         # profili NetworkManager LAN + Wi-Fi
+modules/nixos/wifi-secrets.nix    # segreti Wi-Fi/eduroam sops condivisi (my.wifiSecrets)
 modules/nixos/dns.nix             # Cloudflare DoH (dnscrypt-proxy)
 modules/nixos/snapshots.nix       # Snapper + autoScrub
 modules/home/pasquale.nix         # Home Manager utente pasquale
 .sops.yaml                        # chiavi pubbliche age per la cifratura sops
 secrets/nitro.yaml                # segreti cifrati di nitro
 secrets/gerry.yaml                # segreti cifrati di gerry
-hosts/rog/    {default.nix, disko.nix}
-hosts/nitro/  {default.nix, disko.nix}
-hosts/gerry/  {default.nix, disko.nix}
-hosts/vm/     {default.nix, disko.nix}
+hosts/rog/default.nix
+hosts/nitro/default.nix
+hosts/gerry/default.nix
+hosts/vm/default.nix
 ```
 
 ## Cosa modificare prima dell'installazione
@@ -65,7 +67,7 @@ Controlla sempre con:
 lsblk -o NAME,SIZE,TYPE,MODEL,FSTYPE,MOUNTPOINTS
 ```
 
-Se il disco è diverso, cambia `device` in `hosts/<host>/disko.nix` (per la VM: `hosts/vm/disko.nix`).
+Se il disco è diverso, cambia `my.disko.device` in `hosts/<host>/default.nix` (default `/dev/nvme0n1`; la VM imposta `/dev/vda`).
 
 Il layout è: ESP 1G formattata FAT32 montata su `/boot`, resto del disco in Btrfs con subvolume `@`, `@home`, `@nix`, `@snapshots`. **Non c'è cifratura del disco.**
 
@@ -231,19 +233,19 @@ Non usare `resolvectl`: `systemd-resolved` non è attivo su questi host (il reso
 
 ### 7. Crittografia del disco
 
-Non è presente su nessun host, come richiesto. In `disko.nix` la partizione `root` contiene direttamente il filesystem Btrfs.
+Non è presente su nessun host, come richiesto. In `modules/nixos/disko.nix` la partizione `root` contiene direttamente il filesystem Btrfs.
 
 ## Come installare (da live ISO NixOS)
 
 Requisiti: avvia la live in modalità **UEFI** (Limine è configurato solo per EFI) con **Secure Boot disattivato**.
 
 1. Prendi il repo (git clone, oppure copia la cartella su USB / `scp`).
-2. Controlla il disco (`lsblk`) e correggi `device` se necessario.
+2. Controlla il disco (`lsblk`) e correggi `my.disko.device` in `hosts/<host>/default.nix` se necessario.
 3. **ATTENZIONE**: il comando seguente cancella e ripartiziona l'intero disco scelto. Scegli l'host giusto (`rog`, `nitro`, `gerry` o `vm`):
 
    ```bash
    sudo nix --experimental-features "nix-command flakes" run github:nix-community/disko -- \
-     --mode disko ./hosts/<host>/disko.nix
+     --mode disko --flake .#<host>
    ```
 
 4. Se installi `nitro` o `gerry`, prima di `nixos-install` copia la chiave `age` dell'host in `/mnt/var/lib/sops-nix/key.txt` (vedi sezione 3). Poi installa NixOS (le opzioni `--option` usano la cache CachyOS anche durante l'installazione e evitano di compilare il kernel):
@@ -302,7 +304,7 @@ Se la VM è già accesa con la live NixOS e il terminale è aperto:
    cd ~/nixos
    ```
 
-3. **Controlla il disco della VM.** Il default di `hosts/vm/disko.nix` è `/dev/vda` (disco virtio). Se la VM usa SATA/SCSI e il disco è `/dev/sda`, correggi il file:
+3. **Controlla il disco della VM.** `hosts/vm/default.nix` imposta `my.disko.device = "/dev/vda"` (disco virtio). Se la VM usa SATA/SCSI e il disco è `/dev/sda`, correggi il file:
 
    ```bash
    lsblk -o NAME,SIZE,TYPE,MODEL,FSTYPE,MOUNTPOINTS
@@ -311,8 +313,8 @@ Se la VM è già accesa con la live NixOS e il terminale è aperto:
    Se necessario (solo se il disco della VM è `/dev/sda` e non `/dev/vda`):
 
    ```bash
-   sed -i 's|device = "/dev/vda";|device = "/dev/sda";|' hosts/vm/disko.nix
-   grep 'device =' hosts/vm/disko.nix
+   sed -i 's|my.disko.device = "/dev/vda";|my.disko.device = "/dev/sda";|' hosts/vm/default.nix
+   grep 'disko.device' hosts/vm/default.nix
    ```
 
    **ATTENZIONE**: disko cancella e ripartiziona l'intero disco indicato.
@@ -321,7 +323,7 @@ Se la VM è già accesa con la live NixOS e il terminale è aperto:
 
    ```bash
    sudo nix --extra-experimental-features "nix-command flakes" run github:nix-community/disko -- \
-     --mode disko ./hosts/vm/disko.nix
+     --mode disko --flake .#vm
    ```
 
    Controlla i mount:

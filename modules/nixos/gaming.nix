@@ -1,10 +1,14 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.my.gaming;
 in
 {
-  options.my.gaming.enable =
-    lib.mkEnableOption "stack gaming (Steam, GameMode, Gamescope, MangoHud)";
+  options.my.gaming.enable = lib.mkEnableOption "stack gaming (Steam, GameMode, Gamescope, MangoHud)";
 
   config = lib.mkIf cfg.enable {
     programs.steam = {

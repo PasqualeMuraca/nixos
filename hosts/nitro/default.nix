@@ -1,7 +1,5 @@
-{ config, lib, pkgs, ... }:
+{ ... }:
 {
-  imports = [ ./disko.nix ];
-
   networking.hostName = "nitro";
 
   my = {
@@ -17,6 +15,16 @@
         keyMgmt = "sae"; # WPA3-Personal
         priority = 50; # più bassa della LAN (100): a casa preferisce il cavo
       };
+    };
+
+    # Segreti cifrati con sops (chiave age privata in /var/lib/sops-nix/key.txt).
+    wifiSecrets = {
+      enable = true;
+      sopsFile = ../../secrets/nitro.yaml;
+      secrets = [
+        "wifi_home_ssid"
+        "wifi_home_psk"
+      ];
     };
 
     nvidia = {
@@ -36,33 +44,10 @@
       };
     };
     gaming.enable = true;
-    snapshots.enable = true;
   };
 
   services.thermald.enable = true;
   services.power-profiles-daemon.enable = true;
 
-  # Segreti cifrati con sops (chiave age privata in /var/lib/sops-nix/key.txt).
-  sops.defaultSopsFile = ../../secrets/nitro.yaml;
-  sops.age.keyFile = "/var/lib/sops-nix/key.txt";
-  sops.secrets = {
-    wifi_home_ssid = { };
-    wifi_home_psk = { };
-  };
-  sops.templates."wifi-env".content = ''
-    WIFI_HOME_SSID="${config.sops.placeholder.wifi_home_ssid}"
-    WIFI_HOME_PSK="${config.sops.placeholder.wifi_home_psk}"
-  '';
-  networking.networkmanager.ensureProfiles.environmentFiles = [
-    config.sops.templates."wifi-env".path
-  ];
-
-  boot.initrd.availableKernelModules = [
-    "nvme"
-    "ahci"
-    "xhci_pci"
-    "usbhid"
-    "sd_mod"
-  ];
   hardware.cpu.intel.updateMicrocode = true;
 }

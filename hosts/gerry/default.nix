@@ -1,7 +1,5 @@
-{ config, lib, pkgs, ... }:
+{ ... }:
 {
-  imports = [ ./disko.nix ];
-
   networking.hostName = "gerry";
 
   my = {
@@ -37,38 +35,22 @@
       };
     };
 
-    nvidia.enable = false; # solo grafica integrata Intel (i3)
-    gaming.enable = false;
-    snapshots.enable = true;
+    # Segreti cifrati con sops (chiave age privata in /var/lib/sops-nix/key.txt).
+    wifiSecrets = {
+      enable = true;
+      sopsFile = ../../secrets/gerry.yaml;
+      secrets = [
+        "wifi_home_ssid"
+        "wifi_home_psk"
+        "eduroam_identity"
+        "eduroam_password"
+      ];
+    };
+
+    # Solo grafica integrata Intel (i3): nvidia e gaming restano disattivati.
   };
 
   services.power-profiles-daemon.enable = true;
 
-  # Segreti cifrati con sops (chiave age privata in /var/lib/sops-nix/key.txt).
-  sops.defaultSopsFile = ../../secrets/gerry.yaml;
-  sops.age.keyFile = "/var/lib/sops-nix/key.txt";
-  sops.secrets = {
-    wifi_home_ssid = { };
-    wifi_home_psk = { };
-    eduroam_identity = { };
-    eduroam_password = { };
-  };
-  sops.templates."wifi-env".content = ''
-    WIFI_HOME_SSID="${config.sops.placeholder.wifi_home_ssid}"
-    WIFI_HOME_PSK="${config.sops.placeholder.wifi_home_psk}"
-    EDUROAM_IDENTITY="${config.sops.placeholder.eduroam_identity}"
-    EDUROAM_PASSWORD="${config.sops.placeholder.eduroam_password}"
-  '';
-  networking.networkmanager.ensureProfiles.environmentFiles = [
-    config.sops.templates."wifi-env".path
-  ];
-
-  boot.initrd.availableKernelModules = [
-    "nvme"
-    "ahci"
-    "xhci_pci"
-    "usbhid"
-    "sd_mod"
-  ];
   hardware.cpu.intel.updateMicrocode = true;
 }

@@ -9,7 +9,7 @@
 #   blocca IP statici e DNS privati/DoH.
 # - networking.nameservers resta vuoto: niente nameserver globale forzato
 #   in /etc/resolv.conf, altrimenti verrebbe aggiunto anche su eduroam.
-{ config, lib, pkgs, ... }:
+{ lib, ... }:
 {
   services.dnscrypt-proxy = {
     enable = true;

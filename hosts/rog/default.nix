@@ -1,7 +1,5 @@
-{ config, lib, pkgs, ... }:
+{ pkgs, ... }:
 {
-  imports = [ ./disko.nix ];
-
   networking.hostName = "rog";
 
   my = {
@@ -14,7 +12,6 @@
       prime.enable = false; # desktop: monitor direttamente sulla 4060
     };
     gaming.enable = true;
-    snapshots.enable = true;
   };
 
   # Due monitor collegati alla RTX 4060 (gli stessi monitor di nitro, via KVM).
@@ -39,12 +36,5 @@
     };
   };
 
-  boot.initrd.availableKernelModules = [
-    "nvme"
-    "ahci"
-    "xhci_pci"
-    "usbhid"
-    "sd_mod"
-  ];
   hardware.cpu.intel.updateMicrocode = true;
 }

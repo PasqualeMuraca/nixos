@@ -1,13 +1,22 @@
-# ATTENZIONE: /dev/vda e' un'assunzione per VM con disco virtio (QEMU/KVM).
-# Se la VM usa SATA/SCSI (VirtualBox, VMware, Hyper-V, ecc.) il disco puo'
-# essere /dev/sda: controlla con `lsblk` e cambia `device` prima di disko.
-# Questo file cancella e ripartiziona l'intero disco.
-# Nessuna crittografia: ESP + Btrfs direttamente sulla partizione.
-{ lib, ... }:
+# Layout disco condiviso da tutti gli host: ESP 1G + Btrfs senza cifratura.
+# ATTENZIONE: questo layout cancella e ripartiziona l'intero disco scelto.
+# Il disco si imposta per host con `my.disko.device` (default: /dev/nvme0n1).
+# Controlla sempre con `lsblk` prima di lanciare disko.
+{ config, lib, ... }:
+let
+  cfg = config.my.disko;
+in
 {
-  disko.devices.disk.main = {
+  options.my.disko.device = lib.mkOption {
+    type = lib.types.str;
+    default = "/dev/nvme0n1";
+    example = "/dev/vda";
+    description = "Disco di installazione per disko.";
+  };
+
+  config.disko.devices.disk.main = {
     type = "disk";
-    device = "/dev/vda";
+    device = cfg.device;
 
     content = {
       type = "gpt";

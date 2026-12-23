@@ -1,10 +1,13 @@
-{ config, lib, pkgs, ... }:
+{ config, lib, ... }:
 let
   cfg = config.my.snapshots;
 in
 {
-  options.my.snapshots.enable =
-    lib.mkEnableOption "snapshot Btrfs con Snapper (richiede il layout disko)";
+  options.my.snapshots.enable = lib.mkOption {
+    type = lib.types.bool;
+    default = true;
+    description = "Snapshot Btrfs con Snapper (richiede il layout disko).";
+  };
 
   config = lib.mkIf cfg.enable {
     services.snapper = {
