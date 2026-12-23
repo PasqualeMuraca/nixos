@@ -67,6 +67,15 @@ in
             default = null;
             description = "IP statico opzionale per questo profilo Wi-Fi (null = DHCP).";
           };
+          useLocalDns = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = ''
+              true  = usa il resolver locale cifrato (Cloudflare DoH via dnscrypt-proxy)
+                      e ignora i DNS forniti dalla rete.
+              false = usa IP e DNS forniti dalla rete (DHCP/RDNSS), es. eduroam.
+            '';
+          };
         };
       });
       default = { };
@@ -91,10 +100,12 @@ in
             addresses = "${cfg.staticIPv4}/24";
             gateway = cfg.gateway;
             ignore-auto-dns = true;
+            dns = "127.0.0.1;";
           };
           ipv6 = {
             method = "auto";
             ignore-auto-dns = true;
+            dns = "::1;";
           };
         };
       }
@@ -118,21 +129,26 @@ in
           "phase2-auth" = w.phase2Auth;
         };
         ipv4 =
-          if w.staticIPv4 != null then
+          (if w.staticIPv4 != null then
             {
               method = "manual";
               addresses = "${w.staticIPv4}/24";
               gateway = cfg.gateway;
-              ignore-auto-dns = true;
             }
           else
             {
               method = "auto";
-              ignore-auto-dns = true;
-            };
+            })
+          // lib.optionalAttrs w.useLocalDns {
+            ignore-auto-dns = true;
+            dns = "127.0.0.1;";
+          };
         ipv6 = {
           method = "auto";
+        }
+        // lib.optionalAttrs w.useLocalDns {
           ignore-auto-dns = true;
+          dns = "::1;";
         };
       }) cfg.wifi;
   };

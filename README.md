@@ -16,7 +16,7 @@ Cosa include:
 - **Bluetooth**: abilitato su `rog` per Galaxy Buds 2, mouse e tastiera Logitech.
 - **OpenLogi**: installato su `rog` (`programs.openlogi.enable = true`) con agente utente e regole udev.
 - **Audio**: PipeWire + WirePlumber (+ PulseAudio compat).
-- **DNS**: Cloudflare 1.1.1.1 su tutti gli host, solo via DoH (DNS-over-HTTPS) IPv4 e IPv6 con DNSSEC e resolver locale `dnscrypt-proxy`.
+- **DNS**: Cloudflare 1.1.1.1 via DoH (DNS-over-HTTPS) IPv4 e IPv6 con DNSSEC e resolver locale `dnscrypt-proxy` su LAN e Wi-Fi di casa; su eduroam si usano IP e DNS automatici dell'università via DHCP (nessun IP statico né DNS privato).
 - **Lingua/formati**: inglese (`en_US.UTF-8`), data `gg/mm/aaaa` e orario 24h (via `LC_TIME=en_GB.UTF-8` e `plasma-localerc`).
 - **Disco**: GPT + ESP 1G su `/boot` + Btrfs **senza cifratura** con subvolume `@`, `@home`, `@nix`, `@snapshots`.
 - **Snapshot**: Snapper su `/` e `/home`, autoScrub Btrfs.
@@ -65,7 +65,7 @@ Il layout è: ESP 1G formattata FAT32 montata su `/boot`, resto del disco in Btr
 I profili Wi-Fi sono dichiarati in `modules/nixos/network.nix` e configurati negli host, ma **SSID, password e credenziali non sono in chiaro**:
 
 - `nitro`: profilo `casa`, WPA3-Personal (`keyMgmt = "sae"`), DHCP. La LAN resta prioritaria (100 contro 50), quindi quando il cavo è inserito usa l'ethernet statico `.3`; quando è scollegato passa al Wi-Fi di casa. I valori arrivano da `secrets/nitro.yaml` cifrato.
-- `gerry`: profilo `casa` (WPA3-Personal, IP statico `.4` in 24 bit) e profilo `eduroam` (WPA2/WPA3 Enterprise, PEAP + MSCHAPv2, DHCP). Casa ha priorità 50, eduroam 40. I valori arrivano da `secrets/gerry.yaml` cifrato.
+- `gerry`: profilo `casa` (WPA3-Personal, IP statico `.4` in 24 bit, DNS Cloudflare DoH) e profilo `eduroam` (WPA2/WPA3 Enterprise, PEAP + MSCHAPv2). **eduroam usa DHCP e DNS automatici della rete** (`useLocalDns = false`): nessun IP statico e nessun DNS cifrato locale, perché in molte università eduroam non funziona con IP statici o DNS privati/DoH. Casa ha priorità 50, eduroam 40. I valori arrivano da `secrets/gerry.yaml` cifrato.
 - `rog` non ha profili Wi-Fi: usa solo LAN statica e Bluetooth.
 
 I file cifrati sono creati con `sops` e le chiavi pubbliche `age` sono in `.sops.yaml`. Le chiavi **private** `age` NON sono nel repo: vanno conservate in KeePassXC e, per `nitro` e `gerry`, copiate sul PC in `/var/lib/sops-nix/key.txt` (root, permessi 600). Il file `secrets/*.yaml` contiene al momento segnaposto cifrati (`DA_COMPLETARE_...`) e va modificato con `sops` prima dell'installazione.
@@ -161,27 +161,35 @@ programs.openlogi.enable = true;
 
 Questo installa il pacchetto e le regole udev necessarie. È anche aggiunto un servizio systemd utente `openlogi-agent` che parte con `graphical-session.target`. L'app grafica si chiama `openlogi-desktop` (voce nel menu applicazioni). Nota: OpenLogi e Solaar/Logi Options+ non devono essere eseguiti insieme; qui c'è solo OpenLogi.
 
-### 5. DNS Cloudflare cifrato (tutti gli host)
+### 5. DNS Cloudflare cifrato (con eccezione eduroam)
 
-`modules/nixos/dns.nix` configura `dnscrypt-proxy` come resolver locale:
+`modules/nixos/dns.nix` avvia `dnscrypt-proxy` come resolver locale:
 
 - ascolta su `127.0.0.1:53` e `[::1]:53` (IPv4 e IPv6);
-- inoltra tutte le query a Cloudflare tramite **DoH (DNS-over-HTTPS)** su HTTPS/443 usando i server `cloudflare` e `cloudflare-ipv6`;
+- inoltra le query a Cloudflare tramite **DoH (DNS-over-HTTPS)** su HTTPS/443 usando i server `cloudflare` e `cloudflare-ipv6`;
 - richiede **DNSSEC**, server **senza log** e **senza filtri**;
 - usa come bootstrap solo gli IP Cloudflare `1.1.1.1`, `1.0.0.1`, `2606:4700:4700::1111`, `2606:4700:4700::1001`;
-- `ignore_system_dns = true`: non usa mai i DNS ricevuti da DHCP;
-- `networking.nameservers = [ "127.0.0.1" "::1" ]` e `networking.resolvconf.useLocalResolver = true`: `/etc/resolv.conf` contiene solo il resolver locale;
-- i profili NetworkManager hanno `ignore-auto-dns = true` su IPv4 e IPv6.
+- `ignore_system_dns = true`: non usa mai i DNS di sistema/DHCP per le proprie query;
+- `networking.nameservers` è vuoto: nessun nameserver globale forzato in `/etc/resolv.conf`.
 
-Precisazione: DoH e DoT (DNS-over-TLS) sono trasporti alternativi, non si usano insieme per la stessa query; qui è scelto DoH, che è cifrato e supportato da Cloudflare su IPv4 e IPv6. DNSSEC è richiesto lato Cloudflare; il resolver locale aggiunge `trust-ad` via `useLocalResolver`. Non c'è fallback in chiaro: se `dnscrypt-proxy` non parte, i nomi non si risolvono finché non torna attivo. Dopo l'installazione puoi verificare con:
+Il DNS effettivo è gestito **per profilo NetworkManager** tramite `resolvconf` (openresolv):
+
+- I profili con `useLocalDns = true` (default: LAN di `rog`/`nitro`, Wi-Fi `casa` di `nitro`/`gerry`) impostano `ipv4.dns = 127.0.0.1`, `ipv6.dns = ::1` e `ignore-auto-dns = true`. Quando sono attivi, `/etc/resolv.conf` contiene solo `127.0.0.1` e `::1`, quindi tutto passa da Cloudflare DoH e i DNS DHCP vengono ignorati.
+- Il profilo `eduroam` di `gerry` ha `useLocalDns = false`: nessun DNS statico in chiaro nel profilo, `ignore-auto-dns` non è attivo, quindi IP e DNS arrivano dal **DHCP/RDNSS dell'università** (IPv4 e IPv6). `dnscrypt-proxy` resta in esecuzione ma su eduroam non viene usato da `/etc/resolv.conf`.
+- Ciò risolve il problema tipico di eduroam: niente IP statico e niente “private DNS”/DoH; la rete vede richieste DNS normali verso i propri resolver e i nomi interni dell'università funzionano.
+
+Precisazione: DoH e DoT (DNS-over-TLS) sono trasporti alternativi, non si usano insieme per la stessa query; qui è scelto DoH, cifrato e supportato da Cloudflare su IPv4 e IPv6. Sui profili con DoH non c'è fallback in chiaro: se `dnscrypt-proxy` non parte, quei profili non risolvono finché non torna attivo. Su eduroam il DNS è quello dell'università (non cifrato), come previsto dalla rete.
+
+Dopo l'installazione puoi verificare:
 
 ```bash
-cat /etc/resolv.conf          # deve mostrare 127.0.0.1 e ::1
+cat /etc/resolv.conf            # LAN/casa: solo 127.0.0.1 e ::1; eduroam: DNS DHCP universitari
+resolvconf -l                  # elenco per interfaccia dei DNS forniti dai profili
 systemctl status dnscrypt-proxy
-resolvectl status             # se systemd-resolved non è usato, usa: getent hosts example.com
+getent hosts example.com
 ```
 
-(Il comando `resolvectl` funziona solo se `systemd-resolved` è attivo; su questi host il resolver è `dnscrypt-proxy`, quindi basta `getent`/`dig`.)
+Non usare `resolvectl`: `systemd-resolved` non è attivo su questi host (il resolver è `dnscrypt-proxy`), quindi `getent`/`dig` sono i comandi giusti.
 
 ### 6. Crittografia del disco
 
@@ -218,7 +226,7 @@ Non è presente su nessun host, come richiesto. In `disko.nix` la partizione `ro
 
 1. **Disco**: `/dev/nvme0n1` è un'assunzione.
 2. **Segreti**: inserire SSID/password casa e credenziali eduroam nei file cifrati con `sops` (`secrets/nitro.yaml`, `secrets/gerry.yaml`), non nei file `.nix`; copiare la chiave age dell'host in `/var/lib/sops-nix/key.txt`. Per eduroam verificare il metodo EAP della propria università.
-3. **DNS**: verificare dopo il boot che `dnscrypt-proxy` sia attivo e `/etc/resolv.conf` contenga `127.0.0.1` e `::1`; in assenza di IPv6 il resolver IPv6 locale resta comunque in ascolto su `::1`.
+3. **DNS**: verificare dopo il boot che `dnscrypt-proxy` sia attivo; su LAN e Wi-Fi di casa `/etc/resolv.conf` deve contenere `127.0.0.1` e `::1`; su eduroam deve contenere solo i DNS DHCP dell'università. Se `resolvconf -l` mostra voci inattese, controllare il profilo NetworkManager attivo.
 4. **`gerry`**: CPU Intel Core i3 → `hardware.cpu.intel.updateMicrocode = true`; grafica integrata Intel. Se il i3 fosse più vecchio di Haswell, cambiare la variante kernel da `bore-lto-x86_64-v3` a `bore-lto`.
 5. **`nitro` PRIME**: verificare i PCI bus ID con `lspci -D | grep -E 'VGA|3D'` e eventualmente correggere `intelBusId` / `nvidiaBusId`.
 6. **`nitro` schermi**: verificare che i 2 monitor esterni si accendano in `prime.mode = "offload"`; altrimenti provare `sync`.

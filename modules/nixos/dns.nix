@@ -1,8 +1,14 @@
-# DNS cifrato con Cloudflare su tutti gli host:
+# DNS cifrato con Cloudflare sugli host, con eccezione per eduroam:
 # - dnscrypt-proxy ascolta in locale (127.0.0.1 e ::1) e inoltra via DoH
 #   (DNS-over-HTTPS, HTTP/2 su TLS 443) verso Cloudflare, sia IPv4 che IPv6.
 # - DNSSEC richiesto; server senza log e senza filtri.
-# - /etc/resolv.conf punta solo al resolver locale (nessun DNS DHCP in chiaro).
+# - I profili NetworkManager che devono usare DoH indicano esplicitamente
+#   127.0.0.1 / ::1 come DNS (ignore-auto-dns = true).
+# - I profili con useLocalDns = false (eduroam) NON usano questo resolver:
+#   prendono IP e DNS dal DHCP/RDNSS della rete, perché eduroam spesso
+#   blocca IP statici e DNS privati/DoH.
+# - networking.nameservers resta vuoto: niente nameserver globale forzato
+#   in /etc/resolv.conf, altrimenti verrebbe aggiunto anche su eduroam.
 { config, lib, pkgs, ... }:
 {
   services.dnscrypt-proxy = {
@@ -45,10 +51,8 @@
     };
   };
 
-  # Tutto il sistema usa il resolver locale (dnscrypt-proxy).
-  networking.nameservers = [
-    "127.0.0.1"
-    "::1"
-  ];
-  networking.resolvconf.useLocalResolver = true;
+  # Il modulo dnscrypt-proxy imposta di default networking.nameservers a
+  # ["127.0.0.1"]; lo svuotiamo perché i DNS sono gestiti per-profilo da
+  # NetworkManager (e su eduroam devono arrivare solo quelli del DHCP).
+  networking.nameservers = lib.mkForce [ ];
 }

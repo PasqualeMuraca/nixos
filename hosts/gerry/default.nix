@@ -28,6 +28,10 @@
           # Identità e password arrivano da secrets/gerry.yaml.
           identity = "$EDUROAM_IDENTITY";
           password = "$EDUROAM_PASSWORD";
+          # eduroam: IP e DNS automatici dalla rete (DHCP), niente IP statico
+          # né DNS cifrato locale: in molte università eduroam non funziona
+          # con IP statico o DNS privati/DoH. Sul Wi-Fi di casa resta DoH.
+          useLocalDns = false;
           priority = 40; # preferisce casa quando è in casa
         };
       };
