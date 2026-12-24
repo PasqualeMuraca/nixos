@@ -6,7 +6,7 @@ Configurazione NixOS flake per 3 PC e per una VM UEFI generica di test:
 |---------|------------------------------------------------------------|-------------------------------|---------------------------------------|---------------------------------|
 | `rog`   | Desktop i5-9600K                                           | NVIDIA RTX 4060               | LAN statica `192.168.1.2`; Wi-Fi/Bluetooth solo per Bluetooth | 2 monitor (condivisi con nitro via KVM) |
 | `nitro` | Acer Nitro V15 (i9 + iGPU Intel + RTX 4060 ibrida)         | NVIDIA RTX 4060 (PRIME)       | LAN statica `192.168.1.3`; Wi-Fi di casa WPA3 (DHCP) | pannello interno + 2 esterni (condivisi con rog via KVM) |
-| `gerry` | HP 15-fq con CPU Intel Core i3                             | grafica integrata Intel       | solo Wi-Fi: casa (IP `192.168.1.4`) + eduroam | — |
+| `gerry` | HP Laptop 15s-fq2xxx (i3-1115G4, iGPU Intel UHD, 8 GB, NVMe 256 GB) | grafica integrata Intel       | solo Wi-Fi: casa (IP `192.168.1.4`) + eduroam (RTL8821CE) | pannello interno + HDMI |
 | `vm`    | VM UEFI x86-64 generica (QEMU/KVM, VirtualBox, ecc.)       | grafica virtuale (nessuna GPU fisica) | Ethernet DHCP + DNS Cloudflare DoH | — |
 
 Cosa include:
@@ -15,12 +15,12 @@ Cosa include:
 - **Bootloader**: **Limine** in modalità UEFI al posto di GRUB/systemd-boot, con menu delle generazioni NixOS (massimo 15) ed editor disabilitato. Richiede boot UEFI e Secure Boot disattivato (Limine non è firmato).
 - **Desktop**: KDE Plasma 6 su Wayland (SDDM).
 - **Driver NVIDIA**: solo su `rog` e `nitro` (`my.nvidia.enable = true`), modulo open per RTX 4060 (`hardware.nvidia.open = true`). `nitro` usa PRIME offload; `rog` usa direttamente la 4060.
-- **Bluetooth**: abilitato su `rog` per Galaxy Buds 2, mouse e tastiera Logitech.
+- **Bluetooth**: abilitato su `rog` per Galaxy Buds 2, mouse e tastiera Logitech, e su `gerry` (Realtek 8821CE integrato).
 - **OpenLogi**: installato su `rog` (`programs.openlogi.enable = true`) con agente utente e regole udev.
 - **Audio**: PipeWire + WirePlumber (+ PulseAudio compat).
 - **DNS**: Cloudflare 1.1.1.1 via DoH (DNS-over-HTTPS) IPv4 e IPv6 con DNSSEC e resolver locale `dnscrypt-proxy` su LAN e Wi-Fi di casa; su eduroam si usano IP e DNS automatici dell'università via DHCP (nessun IP statico né DNS privato).
 - **Lingua/formati**: inglese (`en_US.UTF-8`), data `gg/mm/aaaa` e orario 24h (via `LC_TIME=en_GB.UTF-8` e `plasma-localerc`).
-- **Disco**: GPT + ESP 1G su `/boot` + Btrfs **senza cifratura** con subvolume `@`, `@home`, `@nix`, `@snapshots`.
+- **Disco**: GPT + ESP 1G su `/boot` + Btrfs **senza cifratura** con subvolume `@`, `@home`, `@nix`, `@snapshots`. Su `gerry` l'NVMe è dietro Intel VMD (modulo `vmd` in initrd).
 - **Snapshot**: Snapper su `/` e `/home`, autoScrub Btrfs.
 - **Segreti**: Wi-Fi ed eduroam cifrati con `sops-nix` e chiavi `age` per host (`secrets/nitro.yaml`, `secrets/gerry.yaml`). La VM non usa segreti sops.
 - **VM (`vm`)**: configurazione generica senza NVIDIA né gaming, rete Ethernet DHCP (profilo `lan-dhcp`), DNS Cloudflare DoH e Snapper attivo. Serve per provare il flake senza toccare i PC reali.

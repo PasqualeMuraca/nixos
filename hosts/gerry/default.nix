@@ -1,9 +1,17 @@
 _: {
   networking.hostName = "gerry";
 
+  # HP Laptop 15s-fq2xxx (scheda 87FE), rilevato dalla macchina reale:
+  # - CPU Intel i3-1115G4 (Tiger Lake, 2C/4T): supporta x86-64-v3
+  # - grafica integrata Intel UHD (PCI 00:02.0, driver i915): nessun NVIDIA
+  # - Wi-Fi Realtek RTL8821CE (PCI 10ec:c821, driver rtw88_8821ce): niente LAN
+  # - Bluetooth Realtek 8821CE combo (USB 0bda:b00e)
+  # - NVMe WDC PC SN530 256G dietro Intel VMD (00:0e.0 -> 10000:e1:00.0):
+  #   il modulo `vmd` e' in initrd.availableKernelModules in common.nix
+  # - audio Intel Tiger Lake SOF, touchpad ELAN I2C, batteria
   my = {
-    # HP 15-fq: nessuna porta LAN, quindi niente profilo ethernet statico.
-    # Wi-Fi casa + eduroam; IP .4 impostato direttamente sul profilo casa
+    # Nessuna porta Ethernet: solo Wi-Fi casa + eduroam.
+    # IP .4 impostato direttamente sul profilo casa
     # (oppure prenotazione DHCP sul router per il MAC).
     networking = {
       wifi = {
@@ -46,10 +54,20 @@ _: {
       ];
     };
 
-    # Solo grafica integrata Intel (i3): nvidia e gaming restano disattivati.
+    # Solo grafica integrata Intel UHD (Tiger Lake): nvidia e gaming restano
+    # disattivati. L'i3-1115G4 supporta x86-64-v3, quindi resta la variante
+    # di default del kernel CachyOS.
+    kernel.variant = "bore-lto-x86_64-v3";
+  };
+
+  # Bluetooth integrato Realtek 8821CE (combo con lo stesso modulo Wi-Fi).
+  hardware.bluetooth = {
+    enable = true;
+    powerOnBoot = true;
   };
 
   services.power-profiles-daemon.enable = true;
+  services.thermald.enable = true;
 
   hardware.cpu.intel.updateMicrocode = true;
 }

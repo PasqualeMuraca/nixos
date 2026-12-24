@@ -2,11 +2,15 @@
 {
   boot = {
     # Driver base per dischi e periferiche comuni ai PC reali (nvme/ahci/usb).
+    # `vmd`: su gerry l'NVMe (WDC PC SN530) e' dietro Intel VMD (00:0e.0),
+    # senza questo modulo il disco root non viene visto in initrd.
     initrd.availableKernelModules = [
       "nvme"
+      "vmd"
       "ahci"
       "xhci_pci"
       "usbhid"
+      "usb_storage"
       "sd_mod"
     ];
 
@@ -33,6 +37,11 @@
   security.rtkit.enable = true;
   hardware.graphics.enable = true;
   zramSwap.enable = true;
+
+  # Firmware ridistribuibile (linux-firmware + sof-firmware + regulatory db):
+  # indispensabile su gerry per Wi-Fi/BT Realtek RTL8821CE (rtw88/rtl_bt),
+  # grafica e audio Intel Tiger Lake.
+  hardware.enableRedistributableFirmware = true;
 
   services = {
     xserver.xkb.layout = "it";

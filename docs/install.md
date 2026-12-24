@@ -51,7 +51,7 @@ lsblk -o NAME,SIZE,TYPE,MODEL,FSTYPE,MOUNTPOINTS
 
 Se il disco è diverso, cambia `my.disko.device` in `hosts/<host>/default.nix` (default `/dev/nvme0n1`; la VM imposta `/dev/vda`).
 
-Il layout in `modules/nixos/disko.nix` è: ESP 1G formattata FAT32 montata su `/boot`, resto del disco in Btrfs con subvolume `@`, `@home`, `@nix`, `@snapshots`. **Non c'è cifratura del disco.** La partizione `root` contiene direttamente il filesystem Btrfs.
+Il layout in `modules/nixos/disko.nix` è: ESP 1G formattata FAT32 montata su `/boot`, resto del disco in Btrfs con subvolume `@`, `@home`, `@nix`, `@snapshots`. **Non c'è cifratura del disco.** La partizione `root` contiene direttamente il filesystem Btrfs. Su `gerry` l'NVMe è dietro Intel VMD: il modulo `vmd` è già incluso in `initrd.availableKernelModules` (`modules/nixos/common.nix`).
 
 ## 2. Bootloader Limine (UEFI)
 
