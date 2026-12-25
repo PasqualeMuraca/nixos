@@ -20,8 +20,9 @@ Cosa include:
 - **Audio**: PipeWire + WirePlumber (+ PulseAudio compat).
 - **DNS**: Cloudflare 1.1.1.1 via DoH (DNS-over-HTTPS) IPv4 e IPv6 con DNSSEC e resolver locale `dnscrypt-proxy` su LAN e Wi-Fi di casa; su eduroam si usano IP e DNS automatici dell'università via DHCP (nessun IP statico né DNS privato).
 - **Lingua/formati**: inglese (`en_US.UTF-8`), data `gg/mm/aaaa` e orario 24h (via `LC_TIME=en_GB.UTF-8` e `plasma-localerc`).
-- **Disco**: GPT + ESP 1G su `/boot` + Btrfs **senza cifratura** con subvolume `@`, `@home`, `@nix`, `@snapshots`. Su `gerry` l'NVMe è dietro Intel VMD (modulo `vmd` in initrd).
-- **Snapshot**: Snapper su `/` e `/home`, autoScrub Btrfs.
+- **Disco**: layout per host in `hosts/<host>/disko.nix`, **senza cifratura**. In genere GPT + ESP 2G su `/boot` + Btrfs con `@`, `@home`, `@nix`, `@snapshots` (`compress=zstd:1`, `noatime`, `discard=async`). `rog` ha due dischi: NVMe per sistema e dati attivi, SSD per `/data` (subvolume `@data`). Su `gerry` l'NVMe è dietro Intel VMD (modulo `vmd` in initrd).
+- **Memoria**: `zram` (swap compresso in RAM) su tutti gli host, nessun swap su disco; `systemd-oomd` attivo sulle slice utente.
+- **Snapshot**: Snapper su `/` e `/home` (dentro il Btrfs del sistema, quindi sul NVMe), autoScrub Btrfs.
 - **Segreti**: Wi-Fi ed eduroam cifrati con `sops-nix` e chiavi `age` per host (`secrets/nitro.yaml`, `secrets/gerry.yaml`). La VM non usa segreti sops.
 - **VM (`vm`)**: configurazione generica senza NVIDIA né gaming, rete Ethernet DHCP (profilo `lan-dhcp`), DNS Cloudflare DoH e Snapper attivo. Serve per provare il flake senza toccare i PC reali.
 - **Gaming** (`rog` e `nitro`): Steam, GameMode, Gamescope, MangoHud, 32-bit.
@@ -37,7 +38,7 @@ modules/nixos/base/
   audio.nix                                   # PipeWire + WirePlumber
   boot.nix                                    # driver initrd + Limine
   desktop.nix                                 # KDE Plasma 6 + SDDM
-  hardware.nix                                # grafica, firmware, zram, input, TRIM
+  hardware.nix                                # grafica, firmware, zram, OOM, input, TRIM
   locale.nix                                  # lingua, fuso orario, tastiera
   networkmanager.nix                          # NetworkManager + firewall
   nix.nix                                     # impostazioni Nix + garbage collection
@@ -46,7 +47,6 @@ modules/nixos/base/
   version.nix                                 # system.stateVersion
 modules/nixos/features/
   bluetooth.nix                               # Bluetooth opzionale (my.bluetooth.enable)
-  disko.nix                                   # layout disco condiviso (my.disko.device)
   dns.nix                                     # Cloudflare DoH (dnscrypt-proxy)
   gaming.nix                                  # stack gaming
   kernel.nix                                  # kernel CachyOS
@@ -67,10 +67,14 @@ modules/home/pasquale/
 .sops.yaml                                    # chiavi pubbliche age per la cifratura sops
 secrets/nitro.yaml                            # segreti cifrati di nitro
 secrets/gerry.yaml                            # segreti cifrati di gerry
-hosts/rog/default.nix
-hosts/nitro/default.nix
-hosts/gerry/default.nix
-hosts/vm/default.nix
+hosts/rog/default.nix                         # manifest di rog
+hosts/rog/disko.nix                           # NVMe sistema + SSD /data
+hosts/nitro/default.nix                       # manifest di nitro
+hosts/nitro/disko.nix                         # NVMe singolo
+hosts/gerry/default.nix                       # manifest di gerry
+hosts/gerry/disko.nix                         # NVMe singolo (dietro VMD)
+hosts/vm/default.nix                          # manifest della VM
+hosts/vm/disko.nix                            # disco virtio /dev/vda
 docs/install.md                               # disco, Limine, installazione PC e VM
 docs/secrets.md                               # Wi-Fi, eduroam e sops
 docs/hardware.md                              # schermi, Bluetooth/OpenLogi, NVIDIA e kernel
@@ -87,7 +91,7 @@ cd ~/nixos
 sudo ./install.sh <host>
 ```
 
-Per `nitro` e `gerry` aggiungi `--sops-key /percorso/chiave.txt`. Lo script controlla UEFI, rileva il disco, esegue disko e `nixos-install` e copia il repo nel sistema. Dettagli in [docs/install.md](docs/install.md).
+Per `nitro` e `gerry` aggiungi `--sops-key /percorso/chiave.txt`. Lo script controlla UEFI, legge i dischi da `hosts/<host>/disko.nix`, esegue disko e `nixos-install` e copia il repo nel sistema. Dettagli in [docs/install.md](docs/install.md).
 
 ## Comandi comuni
 

@@ -59,7 +59,7 @@ sudo btrfs subvolume snapshot /mnt/btrfs/@snapshots/<N>/snapshot /mnt/btrfs/@
 
 ## Verifiche dopo l'installazione
 
-- **Disco**: `/dev/nvme0n1` sui PC reali e `/dev/vda` sulla VM sono assunzioni. Controlla sempre con `lsblk` prima di lanciare disko.
+- **Disco**: i dispositivi in `hosts/<host>/disko.nix` sono assunzioni. `rog` ha NVMe `/dev/nvme0n1` + SSD `/dev/sda`; `nitro`/`gerry` `/dev/nvme0n1`; `vm` `/dev/vda`. Controlla sempre con `lsblk` prima di lanciare disko.
 - **Limine**: assicurati che PC e VM avviino in **UEFI** con **Secure Boot disattivato**; verifica la voce `Limine` con `efibootmgr -v` e la presenza di `/boot/limine/limine.conf`. Se in futuro vuoi Secure Boot, Limine va firmato (modulo `boot.loader.limine.secureBoot`).
 - **Segreti**: inserire SSID/password casa e credenziali eduroam nei file cifrati con `sops` (`secrets/nitro.yaml`, `secrets/gerry.yaml`), non nei file `.nix`; copiare la chiave age dell'host in `/var/lib/sops-nix/key.txt`. Per eduroam verificare il metodo EAP della propria università. La VM `vm` non richiede segreti. Dettagli in [secrets.md](secrets.md).
 - **DNS**: verificare dopo il boot che `dnscrypt-proxy` sia attivo; su LAN, Wi-Fi di casa e VM `/etc/resolv.conf` deve contenere `127.0.0.1` e `::1`; su eduroam deve contenere solo i DNS DHCP dell'università. Se `resolvconf -l` mostra voci inattese, controllare il profilo NetworkManager attivo. Se `dnscrypt-proxy` non parte, i profili con DoH non risolvono: controlla `systemctl status dnscrypt-proxy` e i log con `journalctl -u dnscrypt-proxy`.

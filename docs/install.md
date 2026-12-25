@@ -25,24 +25,24 @@ sudo ./install.sh nitro --sops-key /percorso/chiave.txt
 
 Lo script fa:
 
-1. controlla che la live sia in UEFI;
-2. rileva il disco (default `/dev/nvme0n1` sui PC, `/dev/vda` sulla VM; se non esiste sceglie un disco non rimovibile o chiede quale usare);
-3. aggiorna `my.disko.device` in `hosts/<host>/default.nix` solo se il disco
-   scelto è diverso da quello già configurato;
+1. controlla che la live sia in UEFI e Secure Boot disattivato;
+2. legge i dischi configurati in `hosts/<host>/disko.nix` (es. `rog` ha NVMe e SSD, `nitro`/`gerry` `/dev/nvme0n1`, `vm` `/dev/vda`);
+3. aggiorna i `device` in `hosts/<host>/disko.nix` solo se i dischi scelti sono diversi da quelli già configurati;
 4. chiede conferma, poi esegue disko e monta i filesystem su `/mnt`;
 5. esegue `nixos-install` usando la cache CachyOS;
 6. copia la chiave sops (se passata con `--sops-key`) e il repo in `/home/pasquale/nixos`.
 
-Opzioni utili: `--disk /dev/sda` (disco esplicito), `--yes` (nessuna conferma), `--no-copy-repo` (non copia il repo).
+Opzioni utili: `--disk /dev/sda` (disco esplicito; per `rog` va ripetuto due volte, nell'ordine di `hosts/rog/disko.nix`, es. `--disk /dev/nvme0n1 --disk /dev/sda`), `--yes` (nessuna conferma), `--no-copy-repo` (non copia il repo). La chiave sops deve stare fuori dal repo: lo script rifiuta di usarla se è dentro la cartella del repo.
 
 I passaggi manuali seguenti restano validi come riferimento o se lo script non si può usare.
 
 ## 1. Disco
 
-I dischi sono assunti in base al tipo di macchina:
+Ogni host ha il proprio layout in `hosts/<host>/disko.nix`:
 
-- PC reali (`rog`, `nitro`, `gerry`): `/dev/nvme0n1`.
-- VM (`vm`): `/dev/vda`, tipico di QEMU/KVM con disco virtio. Se la VM usa un disco SATA/SCSI (VirtualBox, VMware, Hyper-V, ...) può essere `/dev/sda`.
+- `rog`: NVMe `/dev/nvme0n1` con ESP 2G + Btrfs (`@`, `@home`, `@nix`, `@snapshots`), SSD `/dev/sda` con Btrfs `@data` montato su `/data`.
+- `nitro` e `gerry`: un solo NVMe `/dev/nvme0n1` con ESP 2G + Btrfs (`@`, `@home`, `@nix`, `@snapshots`).
+- `vm`: disco virtio `/dev/vda` con ESP 2G + Btrfs. Se la VM usa un disco SATA/SCSI (VirtualBox, VMware, Hyper-V, ...) può essere `/dev/sda`.
 
 Controlla sempre con:
 
@@ -50,9 +50,9 @@ Controlla sempre con:
 lsblk -o NAME,SIZE,TYPE,MODEL,FSTYPE,MOUNTPOINTS
 ```
 
-Se il disco è diverso, cambia `my.disko.device` in `hosts/<host>/default.nix` (default `/dev/nvme0n1`; la VM imposta `/dev/vda`).
+Se il disco è diverso, cambia `device = ...` in `hosts/<host>/disko.nix` (per `rog` ci sono due `device`, NVMe e SSD).
 
-Il layout in `modules/nixos/features/disko.nix` è: ESP 1G formattata FAT32 montata su `/boot`, resto del disco in Btrfs con subvolume `@`, `@home`, `@nix`, `@snapshots`. **Non c'è cifratura del disco.** La partizione `root` contiene direttamente il filesystem Btrfs. Su `gerry` l'NVMe è dietro Intel VMD: il modulo `vmd` è già incluso in `initrd.availableKernelModules` (`modules/nixos/base/boot.nix`).
+Tutti i layout usano Btrfs con `compress=zstd:1`, `noatime` e `discard=async`. **Non c'è cifratura del disco.** Gli snapshot Snapper restano sul filesystem Btrfs del sistema, non sul disco dati. Su `gerry` l'NVMe è dietro Intel VMD: il modulo `vmd` è già incluso in `initrd.availableKernelModules` (`modules/nixos/base/boot.nix`).
 
 ## 2. Bootloader Limine (UEFI)
 
@@ -84,8 +84,8 @@ sudo efibootmgr -v | grep -i limine
 ## 3. Installazione su PC reale (da live ISO NixOS)
 
 1. Prendi il repo (git clone, oppure copia la cartella su USB / `scp`).
-2. Controlla il disco (`lsblk`) e correggi `my.disko.device` in `hosts/<host>/default.nix` se necessario.
-3. **ATTENZIONE**: il comando seguente cancella e ripartiziona l'intero disco scelto. Scegli l'host giusto (`rog`, `nitro`, `gerry` o `vm`):
+2. Controlla i dischi (`lsblk`) e correggi `device = ...` in `hosts/<host>/disko.nix` se necessario.
+3. **ATTENZIONE**: il comando seguente cancella e ripartiziona i dischi indicati in `hosts/<host>/disko.nix`. Scegli l'host giusto (`rog`, `nitro`, `gerry` o `vm`):
 
    ```bash
    sudo nix --experimental-features "nix-command flakes" run github:nix-community/disko -- \
@@ -148,7 +148,7 @@ Se la VM è già accesa con la live NixOS e il terminale è aperto:
    cd ~/nixos
    ```
 
-3. **Controlla il disco della VM.** `hosts/vm/default.nix` imposta `my.disko.device = "/dev/vda"` (disco virtio). Se la VM usa SATA/SCSI e il disco è `/dev/sda`, correggi il file:
+3. **Controlla il disco della VM.** `hosts/vm/disko.nix` imposta `device = "/dev/vda";` (disco virtio). Se la VM usa SATA/SCSI e il disco è `/dev/sda`, correggi il file:
 
    ```bash
    lsblk -o NAME,SIZE,TYPE,MODEL,FSTYPE,MOUNTPOINTS
@@ -157,11 +157,11 @@ Se la VM è già accesa con la live NixOS e il terminale è aperto:
    Se necessario (solo se il disco della VM è `/dev/sda` e non `/dev/vda`):
 
    ```bash
-   sed -i 's|disko.device = "/dev/vda";|disko.device = "/dev/sda";|' hosts/vm/default.nix
-   grep 'disko.device' hosts/vm/default.nix
+   sed -i 's|device = "/dev/vda";|device = "/dev/sda";|' hosts/vm/disko.nix
+   grep 'device =' hosts/vm/disko.nix
    ```
 
-   **ATTENZIONE**: disko cancella e ripartiziona l'intero disco indicato.
+   **ATTENZIONE**: disko cancella e ripartiziona i dischi indicati.
 
 4. **Partiziona e monta con disko:**
 

@@ -32,13 +32,12 @@ fatte; quelle non spuntate sono da decidere/implementare.
 
 ## Prima della reinstallazione pulita
 
-- [ ] **Swap**: disko crea solo ESP + Btrfs; c'è `zramSwap.enable = true` ma
-  nessuna swap su disco. Decidere se:
-  - va bene solo zram (niente ibernazione, poca resilienza se finisce la RAM), o
-  - aggiungere partizione/swapfile in `modules/nixos/features/disko.nix` + `swapDevices`.
-- [ ] **ESP 1G e Limine**: con `maxGenerations = 15` e kernel CachyOS l'ESP da
-  1G può riempirsi. Dopo l'installazione controllare `df -h /boot`; in
-  alternativa portare la ESP a 2G o ridurre le generazioni.
+- [x] **Swap**: solo `zram` (`zramSwap.enable = true`), nessuno swap su disco
+  e niente ibernazione su nessun host. `systemd-oomd` attivo sulle slice utente
+  (`systemd.oomd.enableUserSlices = true`).
+- [x] **ESP 2G e Limine**: ESP portata a 2G in `hosts/<host>/disko.nix` per
+  avere margine con `maxGenerations = 15` e kernel CachyOS. Dopo l'installazione
+  controllare comunque `df -h /boot`.
 - [ ] **Browser**: nel flake non c'è un browser (l'installazione manuale aveva
   Firefox). Aggiungere `programs.firefox.enable = true` (Home Manager o modulo
   comune) o altro browser scelto.
@@ -48,11 +47,11 @@ fatte; quelle non spuntate sono da decidere/implementare.
   `hashedPasswordFile` gestito con sops (es. `secrets/<host>.yaml`) o password
   iniziali diverse per host.
 - [x] **`install.sh`**:
-  - non modifica `hosts/<host>/default.nix` quando il disco scelto coincide già
-    con quello configurato/default; se lo modifica, la repo resta dirty finché
-    non si committa sul sistema installato;
+  - legge i dispositivi da `hosts/<host>/disko.nix` e aggiorna solo i `device`
+    diversi da quelli scelti (per `rog` sono due: NVMe e SSD);
+  - rifiuta una chiave sops dentro il repo;
   - controlla Secure Boot attivo e fallisce subito (Limine non è firmato);
-  - verifica anche il mountpoint `/mnt/.snapshots`;
+  - verifica anche il mountpoint `/mnt/.snapshots` (e `/mnt/data` su `rog`);
   - valida gli argomenti `--disk`/`--sops-key`, accetta solo dischi interi e
     risolve i percorsi relativi della chiave prima del `cd`.
 - [ ] Verificare che la chiave age dell'host sia in
@@ -71,7 +70,7 @@ fatte; quelle non spuntate sono da decidere/implementare.
 - [ ] `nitro`: verificare PCI bus ID NVIDIA/Intel (`lspci -D | grep -E
   'VGA|3D'`) e gli schermi esterni in PRIME `offload`; se non si accendono
   provare `prime.mode = "sync"`.
-- [ ] `rog`: verificare OpenLogi, Bluetooth (Buds 2/Logitech) e monitor.
+- [ ] `rog`, `nitro`, `gerry`: verificare OpenLogi e Bluetooth.
 
 ## Ottimizzazione
 
@@ -79,11 +78,10 @@ fatte; quelle non spuntate sono da decidere/implementare.
   sono installati su tutti gli host (`modules/home/pasquale/packages.nix`). Spostarli in
   `devShells` per progetto con `nix develop` + `direnv`, tenendo in HM solo
   editor/CLI base: riduce closure, download e spazio su disco.
-- [ ] **Btrfs compression**: `compress=zstd:3` in `modules/nixos/features/disko.nix`
-  pesa un po' sulla CPU dell'i3. Provare `zstd:1` (o `zstd:2`) e confrontare
-  spazio/CPU/batteria.
-- [ ] **zram**: dopo un po' d'uso reale valutare `zramSwap.memoryPercent` /
-  algoritmo (default zstd) e l'eventuale swap su disco.
+- [x] **Btrfs compression**: passata a `compress=zstd:1` in
+  `hosts/<host>/disko.nix` per tutti i filesystem (più veloce di `zstd:3`).
+- [ ] **zram**: dopo un po' d'uso reale valutare `zramSwap.memoryPercent`
+  (default 50) e l'algoritmo; nessuno swap su disco.
 - [ ] **Snapper**: controllare il numero di snapshot e lo spazio su 256GB;
   eventualmente ridurre i limiti timeline.
 - [ ] **NVIDIA + kernel**: su `rog`/`nitro` il modulo NVIDIA va ricompilato ai

@@ -14,7 +14,6 @@ _: {
     ./base/version.nix
 
     ./features/bluetooth.nix
-    ./features/disko.nix
     ./features/dns.nix
     ./features/gaming.nix
     ./features/kernel.nix

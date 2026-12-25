@@ -1,28 +1,14 @@
-# Layout disco condiviso da tutti gli host: ESP 1G + Btrfs senza cifratura.
-# ATTENZIONE: questo layout cancella e ripartiziona l'intero disco scelto.
-# Il disco si imposta per host con `my.disko.device` (default: /dev/nvme0n1).
-# Controlla sempre con `lsblk` prima di lanciare disko.
-{ config, lib, ... }:
-let
-  cfg = config.my.disko;
-in
-{
-  options.my.disko.device = lib.mkOption {
-    type = lib.types.str;
-    default = "/dev/nvme0n1";
-    example = "/dev/vda";
-    description = "Disco di installazione per disko.";
-  };
-
-  config.disko.devices.disk.main = {
+# Layout disko di nitro: un solo NVMe, niente crittografia.
+# ESP 2G per Limine + Btrfs con @, @home, @nix, @snapshots.
+_: {
+  disko.devices.disk.nvme = {
     type = "disk";
-    inherit (cfg) device;
-
+    device = "/dev/nvme0n1";
     content = {
       type = "gpt";
       partitions = {
         ESP = {
-          size = "1G";
+          size = "2G";
           type = "EF00";
           content = {
             type = "filesystem";
@@ -41,29 +27,33 @@ in
               "@" = {
                 mountpoint = "/";
                 mountOptions = [
-                  "compress=zstd:3"
+                  "compress=zstd:1"
                   "noatime"
+                  "discard=async"
                 ];
               };
               "@home" = {
                 mountpoint = "/home";
                 mountOptions = [
-                  "compress=zstd:3"
+                  "compress=zstd:1"
                   "noatime"
+                  "discard=async"
                 ];
               };
               "@nix" = {
                 mountpoint = "/nix";
                 mountOptions = [
-                  "compress=zstd:3"
+                  "compress=zstd:1"
                   "noatime"
+                  "discard=async"
                 ];
               };
               "@snapshots" = {
                 mountpoint = "/.snapshots";
                 mountOptions = [
-                  "compress=zstd:3"
+                  "compress=zstd:1"
                   "noatime"
+                  "discard=async"
                 ];
               };
             };

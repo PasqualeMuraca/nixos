@@ -10,6 +10,10 @@ _: {
   # Swap in RAM compressa (zram), senza partizione swap su disco.
   zramSwap.enable = true;
 
+  # OOM killer basato su PSI: protegge le slice utente e termina il gruppo
+  # di processi che mette il sistema sotto pressione, senza scrivere su disco.
+  systemd.oomd.enableUserSlices = true;
+
   services = {
     libinput.enable = true;
     upower.enable = true;

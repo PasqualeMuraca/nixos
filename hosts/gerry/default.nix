@@ -1,4 +1,6 @@
 _: {
+  imports = [ ./disko.nix ];
+
   networking.hostName = "gerry";
 
   # HP Laptop 15s-fq2xxx (scheda 87FE), rilevato dalla macchina reale:

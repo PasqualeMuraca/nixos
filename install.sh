@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installazione NixOS da live ISO in un solo comando.
-# Uso: sudo ./install.sh <host> [--disk /dev/sdX] [--yes] [--sops-key FILE] [--no-copy-repo]
+# Uso: sudo ./install.sh <host> [--disk /dev/sdX ...] [--yes] [--sops-key FILE] [--no-copy-repo]
 # Host: rog | nitro | gerry | vm
 set -euo pipefail
 
@@ -12,8 +12,10 @@ Host:
   rog | nitro | gerry | vm
 
 Opzioni:
-  --disk /dev/XXX     disco da cancellare (default: rilevato automaticamente)
-  --yes, -y           non chiede conferma prima di cancellare il disco
+  --disk /dev/XXX     disco da cancellare; ripetibile per host con più dischi
+                      (es. rog: --disk /dev/nvme0n1 --disk /dev/sda).
+                      Default: i dispositivi configurati in hosts/<host>/disko.nix
+  --yes, -y           non chiede conferma prima di cancellare i dischi
   --sops-key FILE     file con la chiave age dell'host (obbligatorio per nitro e gerry)
   --no-copy-repo      non copia il repo in /home/pasquale/nixos
   -h, --help          mostra questo aiuto
@@ -21,7 +23,7 @@ EOF
 }
 
 HOST=""
-DISK=""
+declare -a DISKS=()
 ASSUME_YES=0
 SOPS_KEY=""
 COPY_REPO=1
@@ -37,7 +39,7 @@ while [ $# -gt 0 ]; do
         echo "ERRORE: --disk richiede un dispositivo (es. /dev/nvme0n1)." >&2
         exit 1
       fi
-      DISK="$2"
+      DISKS+=("$2")
       shift 2
       ;;
     --yes | -y)
@@ -81,6 +83,17 @@ fi
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$REPO_DIR"
 
+# La chiave sops non deve stare nel repo: verrebbe copiata nel sistema.
+if [ -n "$SOPS_KEY" ]; then
+  case "$SOPS_KEY" in
+    "$REPO_DIR"/*)
+      echo "ERRORE: la chiave sops non deve stare dentro il repo ($REPO_DIR)." >&2
+      echo "Spostala fuori dal repo e rilancia con --sops-key /percorso/chiave.txt." >&2
+      exit 1
+      ;;
+  esac
+fi
+
 SUBS="https://cache.lantian.pub/lantian"
 KEYS="lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ="
 NIX_OPTS=(
@@ -95,6 +108,12 @@ fi
 
 if [ ! -f "hosts/$HOST/default.nix" ]; then
   echo "ERRORE: host sconosciuto: $HOST" >&2
+  exit 1
+fi
+
+DISKO_FILE="hosts/$HOST/disko.nix"
+if [ ! -f "$DISKO_FILE" ]; then
+  echo "ERRORE: manca $DISKO_FILE." >&2
   exit 1
 fi
 
@@ -124,61 +143,81 @@ case "$HOST" in
     ;;
 esac
 
-# Legge il disco configurato nell'host (se assente usa il default del modulo).
-HOST_FILE="hosts/$HOST/default.nix"
-CONFIGURED_DISK="$(sed -n 's/^[[:space:]]*disko\.device = "\([^"]*\)";.*/\1/p' "$HOST_FILE" | head -n1)"
-DEFAULT_DISK="${CONFIGURED_DISK:-/dev/nvme0n1}"
+# Dispositivi configurati nel disko.nix dell'host, nell'ordine del file.
+mapfile -t CONFIGURED_DISKS < <(sed -n 's/^[[:space:]]*device = "\([^"]*\)";.*/\1/p' "$DISKO_FILE")
+if [ "${#CONFIGURED_DISKS[@]}" -eq 0 ]; then
+  echo "ERRORE: nessun dispositivo trovato in $DISKO_FILE." >&2
+  exit 1
+fi
 
-# Rileva il disco: usa quello configurato/default se esiste, altrimenti cerca
-# un solo disco non rimovibile (esclude la chiavetta USB della live).
-if [ -z "$DISK" ]; then
-  if [ -b "$DEFAULT_DISK" ]; then
-    DISK="$DEFAULT_DISK"
+if [ "${#DISKS[@]}" -gt 0 ]; then
+  # Se l'utente passa --disk, deve passarne uno per ogni disco configurato.
+  if [ "${#DISKS[@]}" -ne "${#CONFIGURED_DISKS[@]}" ]; then
+    echo "ERRORE: $HOST ha ${#CONFIGURED_DISKS[@]} dischi configurati in $DISKO_FILE," >&2
+    echo "ma sono state passate ${#DISKS[@]} opzioni --disk." >&2
+    echo "Passa un --disk per ogni disco, nello stesso ordine di $DISKO_FILE." >&2
+    exit 1
+  fi
+elif [ "${#CONFIGURED_DISKS[@]}" -eq 1 ]; then
+  # Host con un solo disco: usa il configurato se esiste, altrimenti rilevalo.
+  if [ -b "${CONFIGURED_DISKS[0]}" ]; then
+    DISKS=("${CONFIGURED_DISKS[0]}")
   else
-    mapfile -t disks < <(
+    mapfile -t found < <(
       lsblk -dnpo NAME,TYPE,RM | awk '$2 == "disk" && $3 == "0" { print $1 }'
     )
-    if [ "${#disks[@]}" -eq 0 ]; then
-      mapfile -t disks < <(lsblk -dnpo NAME,TYPE | awk '$2 == "disk" { print $1 }')
+    if [ "${#found[@]}" -eq 0 ]; then
+      mapfile -t found < <(lsblk -dnpo NAME,TYPE | awk '$2 == "disk" { print $1 }')
     fi
 
-    if [ "${#disks[@]}" -eq 0 ]; then
+    if [ "${#found[@]}" -eq 0 ]; then
       echo "ERRORE: nessun disco trovato." >&2
       exit 1
-    elif [ "${#disks[@]}" -eq 1 ]; then
-      DISK="${disks[0]}"
+    elif [ "${#found[@]}" -eq 1 ]; then
+      DISKS=("${found[0]}")
     else
       echo "Dischi trovati:"
       PS3="Scegli il disco da cancellare: "
-      select d in "${disks[@]}"; do
+      select d in "${found[@]}"; do
         if [ -n "${d:-}" ]; then
-          DISK="$d"
+          DISKS=("$d")
           break
         fi
       done
     fi
   fi
+else
+  # Host con più dischi: tutti quelli configurati devono esistere.
+  for d in "${CONFIGURED_DISKS[@]}"; do
+    if [ ! -b "$d" ]; then
+      echo "ERRORE: il disco configurato $d in $DISKO_FILE non esiste." >&2
+      echo "Controlla con lsblk e correggi $DISKO_FILE, oppure passa" >&2
+      echo "${#CONFIGURED_DISKS[@]} opzioni --disk nell'ordine configurato." >&2
+      exit 1
+    fi
+  done
+  DISKS=("${CONFIGURED_DISKS[@]}")
 fi
 
-if [ ! -b "$DISK" ]; then
-  echo "ERRORE: $DISK non è un dispositivo a blocchi." >&2
-  exit 1
-fi
-DISK_TYPE="$(lsblk -dnpo TYPE "$DISK" 2>/dev/null | head -n1)"
-if [ "$DISK_TYPE" != "disk" ]; then
-  echo "ERRORE: $DISK non è un disco intero (tipo: ${DISK_TYPE:-sconosciuto})." >&2
-  echo "Passa il disco completo, non una partizione." >&2
-  exit 1
-fi
-
-# Se l'host non aveva un device esplicito, il valore effettivo è il default.
-if [ -z "$CONFIGURED_DISK" ]; then
-  CONFIGURED_DISK="$DEFAULT_DISK"
-fi
+# Ogni dispositivo scelto deve essere un disco intero, non una partizione.
+for d in "${DISKS[@]}"; do
+  if [ ! -b "$d" ]; then
+    echo "ERRORE: $d non è un dispositivo a blocchi." >&2
+    exit 1
+  fi
+  disk_type="$(lsblk -dnpo TYPE "$d" 2>/dev/null | head -n1)"
+  if [ "$disk_type" != "disk" ]; then
+    echo "ERRORE: $d non è un disco intero (tipo: ${disk_type:-sconosciuto})." >&2
+    echo "Passa il disco completo, non una partizione." >&2
+    exit 1
+  fi
+done
 
 echo "Host:  $HOST"
-echo "Disco: $DISK ($(lsblk -dn -o SIZE,MODEL "$DISK" 2>/dev/null | xargs))"
-echo "ATTENZIONE: il disco verrà cancellato e ripartizionato."
+for d in "${DISKS[@]}"; do
+  echo "Disco: $d ($(lsblk -dn -o SIZE,MODEL "$d" 2>/dev/null | xargs))"
+done
+echo "ATTENZIONE: i dischi verranno cancellati e ripartizionati."
 
 if [ "$ASSUME_YES" -ne 1 ]; then
   read -r -p "Scrivi YES per continuare: " answer
@@ -188,20 +227,50 @@ if [ "$ASSUME_YES" -ne 1 ]; then
   fi
 fi
 
-# Aggiorna my.disko.device in hosts/<host>/default.nix solo se necessario.
-if [ "$DISK" != "$CONFIGURED_DISK" ]; then
-  echo "==> Imposto my.disko.device = \"$DISK\" in $HOST_FILE..."
-  if ! grep -q 'disko\.device =' "$HOST_FILE"; then
-    sed -i "0,/^  my = {/s||  my = {\n    disko.device = \"$DISK\";|" "$HOST_FILE"
+# Aggiorna i device in hosts/<host>/disko.nix solo se diversi da quelli scelti.
+needs_update=0
+for i in "${!DISKS[@]}"; do
+  if [ "${DISKS[$i]}" != "${CONFIGURED_DISKS[$i]}" ]; then
+    needs_update=1
+    break
   fi
-  sed -i "s|disko\.device = \"[^\"]*\";|disko.device = \"$DISK\";|" "$HOST_FILE"
+done
+
+if [ "$needs_update" -eq 1 ]; then
+  echo "==> Aggiorno i dispositivi in $DISKO_FILE..."
+  tmp="$(mktemp)"
+  i=0
+  while IFS= read -r line || [ -n "$line" ]; do
+    if [[ "$line" =~ ^[[:space:]]*device[[:space:]]*= ]]; then
+      if [ "$i" -ge "${#DISKS[@]}" ]; then
+        echo "ERRORE: troppe righe device in $DISKO_FILE." >&2
+        rm -f "$tmp"
+        exit 1
+      fi
+      line="$(printf '%s\n' "$line" | sed "s|\"[^\"]*\"|\"${DISKS[$i]}\"|")"
+      i=$((i + 1))
+    fi
+    printf '%s\n' "$line" >> "$tmp"
+  done < "$DISKO_FILE"
+  if [ "$i" -ne "${#DISKS[@]}" ]; then
+    echo "ERRORE: aggiornamento di $DISKO_FILE non riuscito." >&2
+    rm -f "$tmp"
+    exit 1
+  fi
+  cat "$tmp" > "$DISKO_FILE"
+  rm -f "$tmp"
 fi
 
 echo "==> Partiziono e monto con disko..."
 nix --extra-experimental-features "nix-command flakes" "${NIX_OPTS[@]}" run github:nix-community/disko -- \
   --mode disko --flake ".#$HOST"
 
-for mountpoint in /mnt /mnt/boot /mnt/home /mnt/nix /mnt/.snapshots; do
+MOUNTPOINTS=(/mnt /mnt/boot /mnt/home /mnt/nix /mnt/.snapshots)
+if grep -q 'mountpoint = "/data"' "$DISKO_FILE"; then
+  MOUNTPOINTS+=(/mnt/data)
+fi
+
+for mountpoint in "${MOUNTPOINTS[@]}"; do
   if ! mountpoint -q "$mountpoint"; then
     echo "ERRORE: $mountpoint non è montato." >&2
     exit 1

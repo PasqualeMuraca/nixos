@@ -1,4 +1,6 @@
 _: {
+  imports = [ ./disko.nix ];
+
   networking.hostName = "nitro";
 
   my = {

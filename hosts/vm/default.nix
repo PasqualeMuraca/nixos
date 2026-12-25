@@ -1,4 +1,6 @@
 _: {
+  imports = [ ./disko.nix ];
+
   networking.hostName = "vm";
 
   my = {
@@ -6,9 +8,9 @@ _: {
     # fisica, niente gaming. DNS Cloudflare DoH come sugli altri host.
     networking.dhcpEthernet = true;
 
-    # Disco virtio tipico di QEMU/KVM; con SATA/SCSI (VirtualBox, VMware,
-    # Hyper-V) può essere /dev/sda: controlla con `lsblk` prima di disko.
-    disko.device = "/dev/vda";
+    # Disco virtio /dev/vda e layout Btrfs in hosts/vm/disko.nix.
+    # Se la VM usa un disco SATA/SCSI (VirtualBox, VMware, Hyper-V, ...)
+    # controlla con `lsblk` e aggiorna il device in hosts/vm/disko.nix.
 
     # Variante generica x86-64 (non richiede CPU x86-64-v3 come sui PC reali).
     kernel.variant = "bore-lto";
