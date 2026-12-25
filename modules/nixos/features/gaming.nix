@@ -1,3 +1,4 @@
+# Stack gaming opzionale: Steam, GameMode, Gamescope, MangoHud e 32-bit.
 {
   config,
   lib,

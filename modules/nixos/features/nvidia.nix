@@ -1,3 +1,4 @@
+# Driver NVIDIA opzionale, con PRIME per i laptop (attivato da my.nvidia.enable).
 { config, lib, ... }:
 let
   cfg = config.my.nvidia;

@@ -1,6 +1,6 @@
 # Wi-Fi, eduroam e segreti con sops
 
-I profili Wi-Fi sono dichiarati in `modules/nixos/network.nix` e configurati negli host con `my.networking.wifi`, ma **SSID, password e credenziali non sono in chiaro**:
+I profili Wi-Fi sono dichiarati in `modules/nixos/features/networking/options.nix`, generati in `modules/nixos/features/networking/wifi.nix` e configurati negli host con `my.networking.wifi`, ma **SSID, password e credenziali non sono in chiaro**:
 
 - `nitro`: profilo `casa`, WPA3-Personal (`keyMgmt = "sae"`), DHCP. La LAN resta prioritaria (100 contro 50), quindi quando il cavo è inserito usa l'ethernet statico `.3`; quando è scollegato passa al Wi-Fi di casa. I valori arrivano da `secrets/nitro.yaml` cifrato.
 - `gerry`: profilo `casa` (WPA3-Personal, IP statico `.4` in 24 bit, DNS Cloudflare DoH) e profilo `eduroam` (WPA2/WPA3 Enterprise, PEAP + MSCHAPv2). **eduroam usa DHCP e DNS automatici della rete** (`useLocalDns = false`): nessun IP statico e nessun DNS cifrato locale, perché in molte università eduroam non funziona con IP statici o DNS privati/DoH. Casa ha priorità 50, eduroam 40. I valori arrivano da `secrets/gerry.yaml` cifrato.
@@ -9,7 +9,7 @@ I profili Wi-Fi sono dichiarati in `modules/nixos/network.nix` e configurati neg
 
 I file cifrati sono creati con `sops` e le chiavi pubbliche `age` sono in `.sops.yaml`. Le chiavi **private** `age` NON sono nel repo: vanno conservate in KeePassXC e, per `nitro` e `gerry`, copiate sul PC in `/var/lib/sops-nix/key.txt` (root, permessi 600).
 
-`modules/nixos/wifi-secrets.nix` legge i nomi elencati in `my.wifiSecrets.secrets` dal file sops dell'host e genera il template `wifi-env` (variabili in maiuscolo, es. `wifi_home_ssid` -> `WIFI_HOME_SSID`), che `NetworkManager-ensure-profiles` usa con `envsubst`.
+`modules/nixos/features/wifi-secrets.nix` legge i nomi elencati in `my.wifiSecrets.secrets` dal file sops dell'host e genera il template `wifi-env` (variabili in maiuscolo, es. `wifi_home_ssid` -> `WIFI_HOME_SSID`), che `NetworkManager-ensure-profiles` usa con `envsubst`.
 
 ## Come modificare le password cifrate
 
@@ -69,7 +69,7 @@ I file cifrati sono creati con `sops` e le chiavi pubbliche `age` sono in `.sops
 
 - Non committare mai `keys.txt` o file `AGE-SECRET-KEY-...`. Conserva le chiavi private in KeePassXC.
 - Ogni host ha la propria chiave: `nitro` non può decifrare i segreti di `gerry` e viceversa.
-- Se il router di casa non accetta `sae` (WPA3 puro) ma è WPA2/WPA3 misto, cambia `keyMgmt = "wpa-psk"` in `modules/nixos/network.nix` o nell'host.
+- Se il router di casa non accetta `sae` (WPA3 puro) ma è WPA2/WPA3 misto, cambia `keyMgmt = "wpa-psk"` in `modules/nixos/features/networking/options.nix` o nell'host.
 - Per eduroam la configurazione varia per università: se la tua usa un altro metodo EAP (es. TTLS/PAP) o un certificato, vanno cambiati `eap`, `phase2Auth` e aggiunti i campi relativi; chiedi le istruzioni IT della tua università.
 - `gerry` non ha LAN: nessun profilo ethernet. `rog` usa solo LAN statica; la scheda Wi-Fi/Bluetooth è usata solo per il Bluetooth e non ha profili Wi-Fi configurati.
 - Il gateway `192.168.1.1` è assunto; verificalo sul router.

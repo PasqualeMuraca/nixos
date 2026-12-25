@@ -67,8 +67,8 @@ sudo btrfs subvolume snapshot /mnt/btrfs/@snapshots/<N>/snapshot /mnt/btrfs/@
 - **`nitro` PRIME**: verificare i PCI bus ID con `lspci -D | grep -E 'VGA|3D'` e eventualmente correggere `intelBusId` / `nvidiaBusId`.
 - **`nitro` schermi**: verificare che i 2 monitor esterni si accendano in `prime.mode = "offload"`; altrimenti provare `sync`.
 - **VM**: `hosts/vm/default.nix` usa `kernel.variant = "bore-lto"` (kernel CachyOS generico), nessun driver NVIDIA e nessun gaming. È pensata per testare Plasma/Limine/Snapper/DNS in VM; per una VM senza accelerazione grafica 3D può essere più lento, ma non richiede GPU fisica.
-- **Firmware (gerry e non solo)**: `hardware.enableRedistributableFirmware = true` in `modules/nixos/common.nix` installa `linux-firmware` e `sof-firmware`; senza, su gerry non funzionano Wi-Fi/Bluetooth Realtek né audio/iGPU Intel. Il modulo `vmd` in `initrd.availableKernelModules` è necessario per l'NVMe dietro VMD.
-- **Tastiera**: assunto layout italiano (`it`) in `modules/nixos/common.nix`; cambiare se serve.
+- **Firmware (gerry e non solo)**: `hardware.enableRedistributableFirmware = true` in `modules/nixos/base/hardware.nix` installa `linux-firmware` e `sof-firmware`; senza, su gerry non funzionano Wi-Fi/Bluetooth Realtek né audio/iGPU Intel. Il modulo `vmd` in `initrd.availableKernelModules` (`modules/nixos/base/boot.nix`) è necessario per l'NVMe dietro VMD.
+- **Tastiera**: assunto layout italiano (`it`) in `modules/nixos/base/locale.nix`; cambiare se serve.
 - **Password**: `pasquale` è debole e visibile nel repo; cambiarla al primo login.
 - **Driver NVIDIA + kernel CachyOS**: a ogni bump del kernel il driver NVIDIA può dover essere ricompilato in locale.
 - **OpenLogi**: se l'agente non parte, controlla `systemctl --user status openlogi-agent` e i log con `journalctl --user -u openlogi-agent`.

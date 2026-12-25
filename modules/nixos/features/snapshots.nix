@@ -1,3 +1,4 @@
+# Snapshot Btrfs con Snapper su / e /home, piu' autoScrub.
 { config, lib, ... }:
 let
   cfg = config.my.snapshots;

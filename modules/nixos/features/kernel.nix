@@ -1,3 +1,4 @@
+# Kernel CachyOS: variante scelta per host con my.kernel.variant.
 {
   config,
   lib,

@@ -59,16 +59,7 @@
           specialArgs = { inherit inputs; };
           modules = [
             ./hosts/${host}
-            ./modules/nixos/common.nix
-            ./modules/nixos/disko.nix
-            ./modules/nixos/kernel.nix
-            ./modules/nixos/nvidia.nix
-            ./modules/nixos/desktop-plasma.nix
-            ./modules/nixos/gaming.nix
-            ./modules/nixos/network.nix
-            ./modules/nixos/wifi-secrets.nix
-            ./modules/nixos/dns.nix
-            ./modules/nixos/snapshots.nix
+            ./modules/nixos/default.nix
             disko.nixosModules.disko
             sops-nix.nixosModules.sops
             home-manager.nixosModules.home-manager
@@ -80,7 +71,7 @@
                 backupFileExtension = "hm-backup";
                 extraSpecialArgs = { inherit inputs; };
               };
-              home-manager.users.pasquale = ./modules/home/pasquale.nix;
+              home-manager.users.pasquale = ./modules/home/pasquale/default.nix;
             }
           ];
         };

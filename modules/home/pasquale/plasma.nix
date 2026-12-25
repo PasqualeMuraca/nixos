@@ -1,0 +1,20 @@
+# Lingua e formato di KDE Plasma per l'utente.
+_: {
+  # Plasma: lingua inglese (en_US) ma formati gg/mm/aaaa e 24h (en_GB).
+  # Nota: Plasma usa questo file al posto del locale di sistema.
+  xdg.configFile."plasma-localerc".text = ''
+    [Formats]
+    LANG=en_US.UTF-8
+    LC_NUMERIC=en_US.UTF-8
+    LC_MONETARY=en_US.UTF-8
+    LC_TIME=en_GB.UTF-8
+    LC_PAPER=en_US.UTF-8
+    LC_NAME=en_US.UTF-8
+    LC_ADDRESS=en_US.UTF-8
+    LC_TELEPHONE=en_US.UTF-8
+    LC_MEASUREMENT=en_US.UTF-8
+
+    [Translations]
+    LANGUAGE=en_US
+  '';
+}

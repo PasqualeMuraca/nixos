@@ -32,29 +32,48 @@ Cosa include:
 ```
 flake.nix
 flake.lock
-modules/nixos/common.nix          # base comune a tutti gli host (Limine, locale, utente, ...)
-modules/nixos/disko.nix           # layout disco condiviso (my.disko.device)
-modules/nixos/kernel.nix          # kernel CachyOS
-modules/nixos/nvidia.nix          # driver NVIDIA + PRIME opzionale
-modules/nixos/desktop-plasma.nix  # Plasma 6 + SDDM
-modules/nixos/gaming.nix          # stack gaming
-modules/nixos/network.nix         # profili NetworkManager LAN + Wi-Fi
-modules/nixos/wifi-secrets.nix    # segreti Wi-Fi/eduroam sops condivisi (my.wifiSecrets)
-modules/nixos/dns.nix             # Cloudflare DoH (dnscrypt-proxy)
-modules/nixos/snapshots.nix       # Snapper + autoScrub
-modules/home/pasquale.nix         # Home Manager utente pasquale
-.sops.yaml                        # chiavi pubbliche age per la cifratura sops
-secrets/nitro.yaml                # segreti cifrati di nitro
-secrets/gerry.yaml                # segreti cifrati di gerry
+modules/nixos/default.nix                     # importa tutti i moduli NixOS
+modules/nixos/base/
+  audio.nix                                   # PipeWire + WirePlumber
+  boot.nix                                    # driver initrd + Limine
+  desktop.nix                                 # KDE Plasma 6 + SDDM
+  hardware.nix                                # grafica, firmware, zram, input, TRIM
+  locale.nix                                  # lingua, fuso orario, tastiera
+  networkmanager.nix                          # NetworkManager + firewall
+  nix.nix                                     # impostazioni Nix + garbage collection
+  packages.nix                                # programmi di sistema
+  users.nix                                   # utente pasquale + sudo
+  version.nix                                 # system.stateVersion
+modules/nixos/features/
+  disko.nix                                   # layout disco condiviso (my.disko.device)
+  dns.nix                                     # Cloudflare DoH (dnscrypt-proxy)
+  gaming.nix                                  # stack gaming
+  kernel.nix                                  # kernel CachyOS
+  networking/options.nix                      # opzioni my.networking.*
+  networking/ethernet.nix                     # profili LAN statica/DHCP
+  networking/wifi.nix                         # profili Wi-Fi
+  nvidia.nix                                  # driver NVIDIA + PRIME opzionale
+  snapshots.nix                               # Snapper + autoScrub
+  wifi-secrets.nix                            # segreti Wi-Fi/eduroam sops (my.wifiSecrets)
+modules/home/pasquale/
+  default.nix                                 # Home Manager utente pasquale
+  cli.nix                                     # direnv, fzf, zoxide, bat, eza
+  git.nix                                     # configurazione Git
+  packages.nix                                # pacchetti utente
+  plasma.nix                                  # lingua/formato Plasma
+  shell.nix                                   # bash + alias rebuild/update
+.sops.yaml                                    # chiavi pubbliche age per la cifratura sops
+secrets/nitro.yaml                            # segreti cifrati di nitro
+secrets/gerry.yaml                            # segreti cifrati di gerry
 hosts/rog/default.nix
 hosts/nitro/default.nix
 hosts/gerry/default.nix
 hosts/vm/default.nix
-docs/install.md                   # disco, Limine, installazione PC e VM
-docs/secrets.md                   # Wi-Fi, eduroam e sops
-docs/hardware.md                  # schermi, Bluetooth/OpenLogi, NVIDIA e kernel
-docs/dns.md                       # DNS Cloudflare DoH
-docs/troubleshooting.md           # verifiche, rollback snapshot, operazioni comuni
+docs/install.md                               # disco, Limine, installazione PC e VM
+docs/secrets.md                               # Wi-Fi, eduroam e sops
+docs/hardware.md                              # schermi, Bluetooth/OpenLogi, NVIDIA e kernel
+docs/dns.md                                   # DNS Cloudflare DoH
+docs/troubleshooting.md                       # verifiche, rollback snapshot, operazioni comuni
 ```
 
 ## Installazione rapida (da live ISO, in UEFI)

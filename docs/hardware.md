@@ -27,8 +27,8 @@ Rilevato dalla macchina reale (scheda madre `87FE`, BIOS AMI `F.33` del 10/04/20
 
 Note per il supporto hardware:
 
-- Il modulo **`vmd`** è in `boot.initrd.availableKernelModules` in `modules/nixos/common.nix`: senza, l'NVMe dietro VMD non viene visto in initrd.
-- **`hardware.enableRedistributableFirmware = true`** (in `common.nix`) fornisce `linux-firmware`/`sof-firmware`, necessario per Wi-Fi e Bluetooth Realtek (`rtw8821c`/`rtl_bt`), iGPU e audio Intel.
+- Il modulo **`vmd`** è in `boot.initrd.availableKernelModules` in `modules/nixos/base/boot.nix`: senza, l'NVMe dietro VMD non viene visto in initrd.
+- **`hardware.enableRedistributableFirmware = true`** (in `modules/nixos/base/hardware.nix`) fornisce `linux-firmware`/`sof-firmware`, necessario per Wi-Fi e Bluetooth Realtek (`rtw8821c`/`rtl_bt`), iGPU e audio Intel.
 - `hosts/gerry/default.nix` abilita `hardware.bluetooth`, `services.thermald`, `services.power-profiles-daemon` e `hardware.cpu.intel.updateMicrocode`.
 - La CPU Tiger Lake supporta x86-64-v3: `gerry` usa la variante kernel di default `bore-lto-x86_64-v3`.
 
@@ -43,7 +43,7 @@ hardware.bluetooth = {
 };
 ```
 
-KDE Plasma include già `bluedevil` per accoppiare Galaxy Buds 2, mouse e tastiera Logitech. Per l'audio delle Buds 2 serve anche PipeWire (già attivo in `common.nix`).
+KDE Plasma include già `bluedevil` per accoppiare Galaxy Buds 2, mouse e tastiera Logitech. Per l'audio delle Buds 2 serve anche PipeWire (già attivo in `modules/nixos/base/audio.nix`).
 
 Per le periferiche Logitech è installato **OpenLogi** (`openlogi` in nixpkgs 26.11):
 

@@ -1,6 +1,6 @@
 # DNS Cloudflare cifrato (con eccezione eduroam)
 
-`modules/nixos/dns.nix` avvia `dnscrypt-proxy` come resolver locale:
+`modules/nixos/features/dns.nix` avvia `dnscrypt-proxy` come resolver locale:
 
 - ascolta su `127.0.0.1:53` e `[::1]:53` (IPv4 e IPv6);
 - inoltra le query a Cloudflare tramite **DoH (DNS-over-HTTPS)** su HTTPS/443 usando i server `cloudflare` e `cloudflare-ipv6`;
