@@ -13,10 +13,12 @@ _: {
     ./base/users.nix
     ./base/version.nix
 
+    ./features/bluetooth.nix
     ./features/disko.nix
     ./features/dns.nix
     ./features/gaming.nix
     ./features/kernel.nix
+    ./features/openlogi.nix
     ./features/networking/ethernet.nix
     ./features/networking/options.nix
     ./features/networking/wifi.nix

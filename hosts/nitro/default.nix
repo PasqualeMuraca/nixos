@@ -43,6 +43,13 @@ _: {
       };
     };
     gaming.enable = true;
+
+    # Bluetooth e OpenLogi su tutti i PC fisici.
+    bluetooth.enable = true;
+    openlogi.enable = true;
+
+    # Kernel CachyOS ottimizzato per CPU x86-64-v3.
+    kernel.variant = "bore-lto-x86_64-v3";
   };
 
   services.thermald.enable = true;

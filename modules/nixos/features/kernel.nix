@@ -18,9 +18,8 @@ in
       "latest"
       "lts"
     ];
-    default = "bore-lto-x86_64-v3";
     description = ''
-      Variante kernel CachyOS:
+      Variante kernel CachyOS scelta esplicitamente da ogni host:
       - bore-lto-x86_64-v3: BORE + ThinLTO + ottimizzazioni x86-64-v3 (la piu' reattiva)
       - bore-lto: BORE + ThinLTO, generica
       - bore: BORE senza LTO

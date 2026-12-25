@@ -54,16 +54,14 @@ _: {
       ];
     };
 
-    # Solo grafica integrata Intel UHD (Tiger Lake): nvidia e gaming restano
-    # disattivati. L'i3-1115G4 supporta x86-64-v3, quindi resta la variante
-    # di default del kernel CachyOS.
-    kernel.variant = "bore-lto-x86_64-v3";
-  };
+    # Bluetooth e OpenLogi su tutti i PC fisici.
+    bluetooth.enable = true;
+    openlogi.enable = true;
 
-  # Bluetooth integrato Realtek 8821CE (combo con lo stesso modulo Wi-Fi).
-  hardware.bluetooth = {
-    enable = true;
-    powerOnBoot = true;
+    # Solo grafica integrata Intel UHD (Tiger Lake): nvidia e gaming restano
+    # disattivati. L'i3-1115G4 supporta x86-64-v3, quindi usa il kernel
+    # CachyOS ottimizzato come gli altri PC fisici.
+    kernel.variant = "bore-lto-x86_64-v3";
   };
 
   services.power-profiles-daemon.enable = true;

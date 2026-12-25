@@ -29,29 +29,21 @@ Note per il supporto hardware:
 
 - Il modulo **`vmd`** è in `boot.initrd.availableKernelModules` in `modules/nixos/base/boot.nix`: senza, l'NVMe dietro VMD non viene visto in initrd.
 - **`hardware.enableRedistributableFirmware = true`** (in `modules/nixos/base/hardware.nix`) fornisce `linux-firmware`/`sof-firmware`, necessario per Wi-Fi e Bluetooth Realtek (`rtw8821c`/`rtl_bt`), iGPU e audio Intel.
-- `hosts/gerry/default.nix` abilita `hardware.bluetooth`, `services.thermald`, `services.power-profiles-daemon` e `hardware.cpu.intel.updateMicrocode`.
-- La CPU Tiger Lake supporta x86-64-v3: `gerry` usa la variante kernel di default `bore-lto-x86_64-v3`.
+- `hosts/gerry/default.nix` abilita `my.bluetooth.enable`, `my.openlogi.enable`, `services.thermald`, `services.power-profiles-daemon` e `hardware.cpu.intel.updateMicrocode`.
+- La CPU Tiger Lake supporta x86-64-v3: tutti i PC fisici usano esplicitamente `kernel.variant = "bore-lto-x86_64-v3"`.
 
-## Bluetooth e Logitech (rog)
+## Bluetooth e Logitech (tutti i PC fisici)
 
-`hosts/rog/default.nix` abilita:
+`rog`, `nitro` e `gerry` abilitano nel proprio `hosts/<host>/default.nix`:
 
 ```nix
-hardware.bluetooth = {
-  enable = true;
-  powerOnBoot = true;
+my = {
+  bluetooth.enable = true;
+  openlogi.enable = true;
 };
 ```
 
-KDE Plasma include già `bluedevil` per accoppiare Galaxy Buds 2, mouse e tastiera Logitech. Per l'audio delle Buds 2 serve anche PipeWire (già attivo in `modules/nixos/base/audio.nix`).
-
-Per le periferiche Logitech è installato **OpenLogi** (`openlogi` in nixpkgs 26.11):
-
-```nix
-programs.openlogi.enable = true;
-```
-
-Il modulo nixpkgs installa il pacchetto e le regole udev necessarie. `hosts/rog/default.nix` aggiunge anche il servizio systemd utente `openlogi-agent`, che parte con `graphical-session.target`. L'app grafica si chiama `openlogi-desktop` (voce nel menu applicazioni). Nota: OpenLogi e Solaar/Logi Options+ non devono essere eseguiti insieme; qui c'è solo OpenLogi.
+I moduli `modules/nixos/features/bluetooth.nix` e `openlogi.nix` configurano rispettivamente `hardware.bluetooth` e `programs.openlogi`, quest'ultimo con il servizio systemd utente `openlogi-agent` (parte con `graphical-session.target`). L'app grafica si chiama `openlogi-desktop` (voce nel menu applicazioni). Nota: OpenLogi e Solaar/Logi Options+ non devono essere eseguiti insieme; qui c'è solo OpenLogi.
 
 ## NVIDIA e kernel CachyOS
 
@@ -63,5 +55,5 @@ Il modulo nixpkgs installa il pacchetto e le regole udev necessarie. `hosts/rog/
   nix flake update nixpkgs home-manager disko sops-nix pre-commit-hooks --flake ~/nixos
   ```
 
-- La VM `vm` usa la variante generica `bore-lto` (nessuna CPU x86-64-v3 richiesta); anche `gerry` usa la variante di default `bore-lto-x86_64-v3`, perché l'i3-1115G4 è Tiger Lake e supporta x86-64-v3.
+- La VM `vm` usa la variante generica `bore-lto` (nessuna CPU x86-64-v3 richiesta); `rog`, `nitro` e `gerry` usano esplicitamente `bore-lto-x86_64-v3`.
 - `gerry` ha `hardware.cpu.intel.updateMicrocode = true` (come `rog` e `nitro`); grafica integrata Intel (driver `i915`), nessun NVIDIA.

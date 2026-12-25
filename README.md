@@ -15,8 +15,8 @@ Cosa include:
 - **Bootloader**: **Limine** in modalità UEFI al posto di GRUB/systemd-boot, con menu delle generazioni NixOS (massimo 15) ed editor disabilitato. Richiede boot UEFI e Secure Boot disattivato (Limine non è firmato).
 - **Desktop**: KDE Plasma 6 su Wayland (SDDM).
 - **Driver NVIDIA**: solo su `rog` e `nitro` (`my.nvidia.enable = true`), modulo open per RTX 4060 (`hardware.nvidia.open = true`). `nitro` usa PRIME offload; `rog` usa direttamente la 4060.
-- **Bluetooth**: abilitato su `rog` per Galaxy Buds 2, mouse e tastiera Logitech, e su `gerry` (Realtek 8821CE integrato).
-- **OpenLogi**: installato su `rog` (`programs.openlogi.enable = true`) con agente utente e regole udev.
+- **Bluetooth**: abilitato su tutti i PC fisici (`rog`, `nitro`, `gerry`) con `my.bluetooth.enable = true`; non sulla VM.
+- **OpenLogi**: installato su tutti i PC fisici (`rog`, `nitro`, `gerry`) con `my.openlogi.enable = true`, agente utente e regole udev.
 - **Audio**: PipeWire + WirePlumber (+ PulseAudio compat).
 - **DNS**: Cloudflare 1.1.1.1 via DoH (DNS-over-HTTPS) IPv4 e IPv6 con DNSSEC e resolver locale `dnscrypt-proxy` su LAN e Wi-Fi di casa; su eduroam si usano IP e DNS automatici dell'università via DHCP (nessun IP statico né DNS privato).
 - **Lingua/formati**: inglese (`en_US.UTF-8`), data `gg/mm/aaaa` e orario 24h (via `LC_TIME=en_GB.UTF-8` e `plasma-localerc`).
@@ -45,10 +45,12 @@ modules/nixos/base/
   users.nix                                   # utente pasquale + sudo
   version.nix                                 # system.stateVersion
 modules/nixos/features/
+  bluetooth.nix                               # Bluetooth opzionale (my.bluetooth.enable)
   disko.nix                                   # layout disco condiviso (my.disko.device)
   dns.nix                                     # Cloudflare DoH (dnscrypt-proxy)
   gaming.nix                                  # stack gaming
   kernel.nix                                  # kernel CachyOS
+  openlogi.nix                                # OpenLogi opzionale (my.openlogi.enable)
   networking/options.nix                      # opzioni my.networking.*
   networking/ethernet.nix                     # profili LAN statica/DHCP
   networking/wifi.nix                         # profili Wi-Fi
