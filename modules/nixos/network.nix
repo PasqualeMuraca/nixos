@@ -145,14 +145,14 @@ in
             mode = "infrastructure";
             inherit (w) ssid;
           };
+          # I parametri personal (psk) stanno in [wifi-security], quelli
+          # enterprise (eduroam/EAP) in [802-1x] nel formato keyfile di NM.
           wifi-security = lib.filterAttrs (_: v: v != null) {
             key-mgmt = w.keyMgmt;
-            inherit (w)
-              psk
-              eap
-              identity
-              password
-              ;
+            inherit (w) psk;
+          };
+          "802-1x" = lib.filterAttrs (_: v: v != null) {
+            inherit (w) eap identity password;
             "phase2-auth" = w.phase2Auth;
           };
           ipv4 =
