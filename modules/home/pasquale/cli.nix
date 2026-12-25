@@ -10,5 +10,9 @@ _: {
     zoxide.enable = true;
     bat.enable = true;
     eza.enable = true;
+
+    # Installa lazygit (interfaccia Git a terminale).
+    # LazyVim lo richiama con la scorciatoia <leader>gg.
+    lazygit.enable = true;
   };
 }

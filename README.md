@@ -26,7 +26,7 @@ Cosa include:
 - **Segreti**: Wi-Fi ed eduroam cifrati con `sops-nix` e chiavi `age` per host (`secrets/nitro.yaml`, `secrets/gerry.yaml`). La VM non usa segreti sops.
 - **VM (`vm`)**: configurazione generica senza NVIDIA né gaming, rete Ethernet DHCP (profilo `lan-dhcp`), DNS Cloudflare DoH e Snapper attivo. Serve per provare il flake senza toccare i PC reali.
 - **Gaming** (`rog` e `nitro`): Steam, GameMode, Gamescope, MangoHud, 32-bit.
-- **Home Manager**: `pasquale` con tool da sviluppo (git, neovim, python, node, rust, ...).
+- **Home Manager**: `pasquale` con tool da sviluppo (git, Neovim con LazyVim, lazygit, gh, micro, python, node, rust, ...). Browser predefinito: **LibreWolf** (non Firefox).
 
 ## Struttura
 
@@ -59,9 +59,11 @@ modules/nixos/features/
   wifi-secrets.nix                            # segreti Wi-Fi/eduroam sops (my.wifiSecrets)
 modules/home/pasquale/
   default.nix                                 # Home Manager utente pasquale
-  cli.nix                                     # direnv, fzf, zoxide, bat, eza
+  browser.nix                                 # LibreWolf come browser predefinito
+  cli.nix                                     # direnv, fzf, zoxide, bat, eza, lazygit
   git.nix                                     # configurazione Git
-  packages.nix                                # pacchetti utente
+  neovim.nix                                  # Neovim + bootstrap LazyVim
+  packages.nix                                # pacchetti utente (gh, micro, ...)
   plasma.nix                                  # lingua/formato Plasma
   shell.nix                                   # bash + alias rebuild/update
 .sops.yaml                                    # chiavi pubbliche age per la cifratura sops

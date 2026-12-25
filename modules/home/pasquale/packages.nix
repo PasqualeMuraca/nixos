@@ -1,9 +1,11 @@
 # Pacchetti installati nell'ambiente dell'utente.
+# Neovim e' gestito in neovim.nix, lazygit in cli.nix e LibreWolf in browser.nix;
+# qui restano gli altri strumenti da riga di comando.
 { pkgs, ... }:
 {
   home.packages = with pkgs; [
-    gh
-    neovim
+    gh # GitHub CLI (`gh auth login`, `gh pr`, `gh repo`, ...)
+    micro # editor di testo semplice da terminale
     tmux
     ripgrep
     jq

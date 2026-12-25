@@ -38,9 +38,10 @@ fatte; quelle non spuntate sono da decidere/implementare.
 - [x] **ESP 2G e Limine**: ESP portata a 2G in `hosts/<host>/disko.nix` per
   avere margine con `maxGenerations = 15` e kernel CachyOS. Dopo l'installazione
   controllare comunque `df -h /boot`.
-- [ ] **Browser**: nel flake non c'è un browser (l'installazione manuale aveva
-  Firefox). Aggiungere `programs.firefox.enable = true` (Home Manager o modulo
-  comune) o altro browser scelto.
+- [x] **Browser**: installato **LibreWolf** (`programs.librewolf`) come browser
+  predefinito per pagine web e link http/https (`modules/home/pasquale/browser.nix`),
+  non Firefox. LazyVim e' avviato da `modules/home/pasquale/neovim.nix` tramite
+  lazy.nvim: LazyVim e i plugin si scaricano al primo avvio di `nvim`.
 - [ ] **Password**: l'hash della password `pasquale` è pubblico nel repo
   (`modules/nixos/base/users.nix`). `users.mutableUsers` è `true`, quindi `passwd`
   non viene sovrascritto ai rebuild, ma cambiarla al primo login. Valutare
