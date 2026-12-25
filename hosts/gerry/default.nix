@@ -7,7 +7,7 @@ _: {
   # - Wi-Fi Realtek RTL8821CE (PCI 10ec:c821, driver rtw88_8821ce): niente LAN
   # - Bluetooth Realtek 8821CE combo (USB 0bda:b00e)
   # - NVMe WDC PC SN530 256G dietro Intel VMD (00:0e.0 -> 10000:e1:00.0):
-  #   il modulo `vmd` e' in initrd.availableKernelModules in common.nix
+  #   il modulo `vmd` e' in initrd.availableKernelModules in modules/nixos/base/boot.nix
   # - audio Intel Tiger Lake SOF, touchpad ELAN I2C, batteria
   my = {
     # Nessuna porta Ethernet: solo Wi-Fi casa + eduroam.

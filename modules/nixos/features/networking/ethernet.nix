@@ -16,7 +16,7 @@ in
         };
         ipv4 = {
           method = "manual";
-          addresses = "${cfg.staticIPv4}/24";
+          address1 = "${cfg.staticIPv4}/24";
           inherit (cfg) gateway;
           ignore-auto-dns = true;
           dns = "127.0.0.1;";

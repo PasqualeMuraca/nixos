@@ -27,7 +27,8 @@ Lo script fa:
 
 1. controlla che la live sia in UEFI;
 2. rileva il disco (default `/dev/nvme0n1` sui PC, `/dev/vda` sulla VM; se non esiste sceglie un disco non rimovibile o chiede quale usare);
-3. aggiorna `my.disko.device` in `hosts/<host>/default.nix`;
+3. aggiorna `my.disko.device` in `hosts/<host>/default.nix` solo se il disco
+   scelto è diverso da quello già configurato;
 4. chiede conferma, poi esegue disko e monta i filesystem su `/mnt`;
 5. esegue `nixos-install` usando la cache CachyOS;
 6. copia la chiave sops (se passata con `--sops-key`) e il repo in `/home/pasquale/nixos`.
@@ -156,7 +157,7 @@ Se la VM è già accesa con la live NixOS e il terminale è aperto:
    Se necessario (solo se il disco della VM è `/dev/sda` e non `/dev/vda`):
 
    ```bash
-   sed -i 's|my.disko.device = "/dev/vda";|my.disko.device = "/dev/sda";|' hosts/vm/default.nix
+   sed -i 's|disko.device = "/dev/vda";|disko.device = "/dev/sda";|' hosts/vm/default.nix
    grep 'disko.device' hosts/vm/default.nix
    ```
 
@@ -175,7 +176,7 @@ Se la VM è già accesa con la live NixOS e il terminale è aperto:
    findmnt -R /mnt
    ```
 
-   Devi vedere `/mnt`, `/mnt/boot` (vfat), `/mnt/home`, `/mnt/nix` e `/.snapshots` sotto `/mnt`.
+   Devi vedere `/mnt`, `/mnt/boot` (vfat), `/mnt/home`, `/mnt/nix` e `/mnt/.snapshots`.
 
 5. **Installa NixOS:**
 

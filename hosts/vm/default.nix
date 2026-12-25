@@ -15,7 +15,7 @@ _: {
   };
 
   # Driver aggiuntivi per periferiche virtuali (QEMU/KVM, SCSI).
-  # I moduli base (ahci, nvme, xhci_pci, ...) arrivano da common.nix.
+  # I moduli base (ahci, nvme, xhci_pci, ...) arrivano da modules/nixos/base/boot.nix.
   boot.initrd.availableKernelModules = [
     "virtio_pci"
     "virtio_blk"

@@ -21,6 +21,12 @@ fatte; quelle non spuntate sono da decidere/implementare.
     `nix build .#checks.x86_64-linux.pre-commit`.
 - [x] **Riordino moduli** in file con una sola responsabilità: `modules/nixos/base/`,
   `modules/nixos/features/`, `modules/home/pasquale/`.
+- [x] **Controllo generale**:
+  - profili statici NetworkManager corretti con `address1` (formato keyfile);
+  - `eap` in `[802-1x]` formattato come lista (`peap;`);
+  - corretti percorsi documentazione (`/run/secrets/rendered/wifi-env`,
+    `/mnt/.snapshots`, esempio `sed` per `vm`);
+  - commenti host aggiornati ai nuovi moduli.
 - [ ] Push su GitHub: serve autenticazione (token/SSH/`gh auth login`); al
   momento i commit sono solo locali.
 
@@ -41,14 +47,14 @@ fatte; quelle non spuntate sono da decidere/implementare.
   non viene sovrascritto ai rebuild, ma cambiarla al primo login. Valutare
   `hashedPasswordFile` gestito con sops (es. `secrets/<host>.yaml`) o password
   iniziali diverse per host.
-- [ ] **`install.sh`**:
-  - evitare di modificare `hosts/<host>/default.nix` quando il disco rilevato è
-    già il default (altrimenti dopo l'installazione la repo risulta dirty e
-    `configurationRevision` diventa dirty); oppure fare commit sul sistema
-    installato;
-  - aggiungere controllo Secure Boot attivo e fallire subito (Limine non è
-    firmato);
-  - verificare anche il mountpoint `/mnt/.snapshots` se utile.
+- [x] **`install.sh`**:
+  - non modifica `hosts/<host>/default.nix` quando il disco scelto coincide già
+    con quello configurato/default; se lo modifica, la repo resta dirty finché
+    non si committa sul sistema installato;
+  - controlla Secure Boot attivo e fallisce subito (Limine non è firmato);
+  - verifica anche il mountpoint `/mnt/.snapshots`;
+  - valida gli argomenti `--disk`/`--sops-key`, accetta solo dischi interi e
+    risolve i percorsi relativi della chiave prima del `cd`.
 - [ ] Verificare che la chiave age dell'host sia in
   `/var/lib/sops-nix/key.txt` sul sistema reinstallato (obbligatoria per
   `gerry` e `nitro`, altrimenti niente profili Wi-Fi).
@@ -98,7 +104,7 @@ fatte; quelle non spuntate sono da decidere/implementare.
     `nixpkgs#nvd`) o `nix store diff-closures`
   - rollback: menu Limine, `nixos-rebuild switch --rollback`, oppure Snapper
     (`snapper -c root undochange`).
-- [ ] Valutare `shellcheck` tra gli hook pre-commit per `install.sh`.
+- [x] `shellcheck` aggiunto agli hook pre-commit per `install.sh`.
 - [ ] Per gestire più PC da uno solo (in futuro): abilitare OpenSSH con chiavi e
   usare `nixos-rebuild switch --flake .#<host> --target-host pasquale@<ip>
   --use-remote-sudo`; se il parco cresce valutare `colmena` o `deploy-rs`.

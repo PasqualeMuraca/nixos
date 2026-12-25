@@ -24,7 +24,8 @@ in
         inherit (w) psk;
       };
       "802-1x" = lib.filterAttrs (_: v: v != null) {
-        inherit (w) eap identity password;
+        eap = if w.eap != null then "${w.eap};" else null;
+        inherit (w) identity password;
         "phase2-auth" = w.phase2Auth;
       };
       ipv4 =
@@ -32,7 +33,7 @@ in
           if w.staticIPv4 != null then
             {
               method = "manual";
-              addresses = "${w.staticIPv4}/24";
+              address1 = "${w.staticIPv4}/24";
               inherit (cfg) gateway;
             }
           else

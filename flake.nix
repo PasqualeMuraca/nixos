@@ -49,6 +49,7 @@
           nixfmt.enable = true;
           statix.enable = true;
           deadnix.enable = true;
+          shellcheck.enable = true;
         };
       };
 
@@ -84,7 +85,7 @@
         vm = mkHost "vm";
       };
 
-      # `nix fmt` esegue nixfmt, statix e deadnix su tutti i file.
+      # `nix fmt` esegue nixfmt, statix, deadnix e shellcheck su tutti i file.
       formatter.${system} = preCommit.formatter;
 
       # `nix flake check` valuta ogni host; con --no-build non costruisce nulla.

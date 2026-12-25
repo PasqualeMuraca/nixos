@@ -63,7 +63,7 @@ I file cifrati sono creati con `sops` e le chiavi pubbliche `age` sono in `.sops
    sudo chmod 600 /mnt/var/lib/sops-nix/key.txt
    ```
 
-   `sops-nix` usa la chiave all'attivazione per decifrare i segreti e generare `/run/secrets-rendered/wifi-env`, che `NetworkManager-ensure-profiles` usa con `envsubst` nei profili Wi-Fi. Dopo aver modificato `secrets/*.yaml`, esegui `sudo nixos-rebuild switch --flake ~/nixos#<host>` e, se necessario, riavvia o `sudo systemctl restart NetworkManager`.
+   `sops-nix` usa la chiave all'attivazione per decifrare i segreti e generare `/run/secrets/rendered/wifi-env`, che `NetworkManager-ensure-profiles` usa con `envsubst` nei profili Wi-Fi. Dopo aver modificato `secrets/*.yaml`, esegui `sudo nixos-rebuild switch --flake ~/nixos#<host>` e, se necessario, riavvia o `sudo systemctl restart NetworkManager`.
 
 ## Note
 

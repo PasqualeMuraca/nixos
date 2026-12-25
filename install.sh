@@ -33,7 +33,11 @@ while [ $# -gt 0 ]; do
       shift
       ;;
     --disk)
-      DISK="${2:-}"
+      if [ $# -lt 2 ] || [ -z "$2" ]; then
+        echo "ERRORE: --disk richiede un dispositivo (es. /dev/nvme0n1)." >&2
+        exit 1
+      fi
+      DISK="$2"
       shift 2
       ;;
     --yes | -y)
@@ -41,7 +45,11 @@ while [ $# -gt 0 ]; do
       shift
       ;;
     --sops-key)
-      SOPS_KEY="${2:-}"
+      if [ $# -lt 2 ] || [ -z "$2" ]; then
+        echo "ERRORE: --sops-key richiede un file." >&2
+        exit 1
+      fi
+      SOPS_KEY="$2"
       shift 2
       ;;
     --no-copy-repo)
@@ -63,6 +71,11 @@ done
 if [ -z "$HOST" ]; then
   usage
   exit 1
+fi
+
+# Rendi assoluto il percorso della chiave sops prima di cambiare directory.
+if [ -n "$SOPS_KEY" ] && [ "${SOPS_KEY#/}" = "$SOPS_KEY" ]; then
+  SOPS_KEY="$PWD/$SOPS_KEY"
 fi
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -92,6 +105,13 @@ if [ ! -d /sys/firmware/efi/efivars ]; then
   exit 1
 fi
 
+# Limine non è firmato: con Secure Boot attivo il sistema non parte.
+SECUREBOOT_FILE="/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c"
+if [ -f "$SECUREBOOT_FILE" ] && [ "$(od -An -t u1 -j 4 -N 1 "$SECUREBOOT_FILE" | tr -d '[:space:]')" = "1" ]; then
+  echo "ERRORE: Secure Boot è attivo. Disattivalo nel firmware (Limine non è firmato) e riavvia la live." >&2
+  exit 1
+fi
+
 # Chiave sops: controllo prima di cancellare il disco.
 case "$HOST" in
   nitro | gerry)
@@ -104,13 +124,13 @@ case "$HOST" in
     ;;
 esac
 
-# Rileva il disco: usa il default dell'host se esiste, altrimenti cerca un
-# solo disco non rimovibile (esclude la chiavetta USB della live).
-DEFAULT_DISK="/dev/nvme0n1"
-if [ "$HOST" = "vm" ]; then
-  DEFAULT_DISK="/dev/vda"
-fi
+# Legge il disco configurato nell'host (se assente usa il default del modulo).
+HOST_FILE="hosts/$HOST/default.nix"
+CONFIGURED_DISK="$(sed -n 's/^[[:space:]]*disko\.device = "\([^"]*\)";.*/\1/p' "$HOST_FILE" | head -n1)"
+DEFAULT_DISK="${CONFIGURED_DISK:-/dev/nvme0n1}"
 
+# Rileva il disco: usa quello configurato/default se esiste, altrimenti cerca
+# un solo disco non rimovibile (esclude la chiavetta USB della live).
 if [ -z "$DISK" ]; then
   if [ -b "$DEFAULT_DISK" ]; then
     DISK="$DEFAULT_DISK"
@@ -141,16 +161,20 @@ if [ -z "$DISK" ]; then
 fi
 
 if [ ! -b "$DISK" ]; then
-  echo "ERRORE: $DISK non è un disco a blocchi." >&2
+  echo "ERRORE: $DISK non è un dispositivo a blocchi." >&2
+  exit 1
+fi
+DISK_TYPE="$(lsblk -dnpo TYPE "$DISK" 2>/dev/null | head -n1)"
+if [ "$DISK_TYPE" != "disk" ]; then
+  echo "ERRORE: $DISK non è un disco intero (tipo: ${DISK_TYPE:-sconosciuto})." >&2
+  echo "Passa il disco completo, non una partizione." >&2
   exit 1
 fi
 
-# Imposta il disco nel file dell'host (my.disko.device).
-HOST_FILE="hosts/$HOST/default.nix"
-if ! grep -q 'disko\.device =' "$HOST_FILE"; then
-  sed -i "0,/^  my = {/s||  my = {\n    disko.device = \"$DISK\";|" "$HOST_FILE"
+# Se l'host non aveva un device esplicito, il valore effettivo è il default.
+if [ -z "$CONFIGURED_DISK" ]; then
+  CONFIGURED_DISK="$DEFAULT_DISK"
 fi
-sed -i "s|disko\.device = \"[^\"]*\";|disko.device = \"$DISK\";|" "$HOST_FILE"
 
 echo "Host:  $HOST"
 echo "Disco: $DISK ($(lsblk -dn -o SIZE,MODEL "$DISK" 2>/dev/null | xargs))"
@@ -164,11 +188,20 @@ if [ "$ASSUME_YES" -ne 1 ]; then
   fi
 fi
 
+# Aggiorna my.disko.device in hosts/<host>/default.nix solo se necessario.
+if [ "$DISK" != "$CONFIGURED_DISK" ]; then
+  echo "==> Imposto my.disko.device = \"$DISK\" in $HOST_FILE..."
+  if ! grep -q 'disko\.device =' "$HOST_FILE"; then
+    sed -i "0,/^  my = {/s||  my = {\n    disko.device = \"$DISK\";|" "$HOST_FILE"
+  fi
+  sed -i "s|disko\.device = \"[^\"]*\";|disko.device = \"$DISK\";|" "$HOST_FILE"
+fi
+
 echo "==> Partiziono e monto con disko..."
 nix --extra-experimental-features "nix-command flakes" "${NIX_OPTS[@]}" run github:nix-community/disko -- \
   --mode disko --flake ".#$HOST"
 
-for mountpoint in /mnt /mnt/boot /mnt/home /mnt/nix; do
+for mountpoint in /mnt /mnt/boot /mnt/home /mnt/nix /mnt/.snapshots; do
   if ! mountpoint -q "$mountpoint"; then
     echo "ERRORE: $mountpoint non è montato." >&2
     exit 1
