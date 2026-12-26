@@ -21,11 +21,16 @@ cd ~/nixos
 sudo ./install.sh <host>
 ```
 
-Per `nitro` e `gerry` serve la chiave age dell'host in un file:
+Per `nitro` e `gerry`, se hai la chiave age puoi passarla in un file:
 
 ```bash
 sudo ./install.sh nitro --sops-key /percorso/chiave.txt
 ```
+
+La chiave è opzionale: senza, l'installazione termina comunque ma i segreti
+cifrati con sops (per esempio i profili Wi-Fi) non saranno disponibili al primo
+avvio. Potrai aggiungere la chiave in seguito in
+`/var/lib/sops-nix/key.txt` (vedi [secrets.md](secrets.md)).
 
 Lo script fa:
 
@@ -34,7 +39,7 @@ Lo script fa:
 3. aggiorna i `device` in `hosts/<host>/disko.nix` solo se i dischi scelti sono diversi da quelli già configurati;
 4. chiede conferma, poi esegue disko e monta i filesystem su `/mnt`;
 5. esegue `nixos-install` usando la cache CachyOS;
-6. copia la chiave sops (se passata con `--sops-key`) e il repo in `/home/pasquale/nixos`.
+6. copia la chiave sops se passata con `--sops-key`, e il repo in `/home/pasquale/nixos`.
 
 Opzioni utili: `--disk /dev/sda` (disco esplicito; per `rog` va ripetuto due volte, nell'ordine di `hosts/rog/disko.nix`, es. `--disk /dev/nvme0n1 --disk /dev/sda`), `--yes` (nessuna conferma), `--no-copy-repo` (non copia il repo). La chiave sops deve stare fuori dal repo: lo script rifiuta di usarla se è dentro la cartella del repo.
 
@@ -96,7 +101,7 @@ sudo efibootmgr -v | grep -i limine
      --mode disko --flake .#<host>
    ```
 
-4. Se installi `nitro` o `gerry`, prima di `nixos-install` copia la chiave `age` dell'host in `/mnt/var/lib/sops-nix/key.txt` (vedi [secrets.md](secrets.md)). Poi installa NixOS (le opzioni `--option` usano la cache CachyOS anche durante l'installazione e evitano di compilare il kernel):
+4. Se disponibile, copia la chiave `age` dell'host in `/mnt/var/lib/sops-nix/key.txt` (vedi [secrets.md](secrets.md)); senza chiave l'installazione prosegue, ma i segreti sops non saranno disponibili al primo avvio. Poi installa NixOS (le opzioni `--option` usano la cache CachyOS anche durante l'installazione e evitano di compilare il kernel):
 
    ```bash
    sudo nixos-install --flake .#<host> --root /mnt \
