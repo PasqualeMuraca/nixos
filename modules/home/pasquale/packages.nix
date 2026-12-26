@@ -1,6 +1,7 @@
 # Pacchetti installati nell'ambiente dell'utente.
 # Neovim e' gestito in neovim.nix, lazygit in cli.nix e LibreWolf in browser.nix;
-# qui restano gli altri strumenti da riga di comando.
+# qui restano gli altri strumenti da riga di comando e i toolchain di sviluppo
+# (gcc, gnumake, rustc, cargo), disponibili globalmente nel PATH.
 { pkgs, ... }:
 {
   home.packages = with pkgs; [
