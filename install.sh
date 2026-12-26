@@ -16,7 +16,7 @@ Opzioni:
                       (es. rog: --disk /dev/nvme0n1 --disk /dev/sda).
                       Default: i dispositivi configurati in hosts/<host>/disko.nix
   --yes, -y           non chiede conferma prima di cancellare i dischi
-  --sops-key FILE     file con la chiave age dell'host (obbligatorio per nitro e gerry)
+  --sops-key FILE     file con la chiave age dell'host (opzionale; necessaria per i segreti sops)
   --no-copy-repo      non copia il repo in /home/pasquale/nixos
   -h, --help          mostra questo aiuto
 EOF
@@ -92,6 +92,10 @@ if [ -n "$SOPS_KEY" ]; then
       exit 1
       ;;
   esac
+  if [ ! -f "$SOPS_KEY" ]; then
+    echo "ERRORE: il file della chiave sops non esiste: $SOPS_KEY" >&2
+    exit 1
+  fi
 fi
 
 SUBS="https://cache.lantian.pub/lantian"
@@ -130,18 +134,6 @@ if [ -f "$SECUREBOOT_FILE" ] && [ "$(od -An -t u1 -j 4 -N 1 "$SECUREBOOT_FILE" |
   echo "ERRORE: Secure Boot è attivo. Disattivalo nel firmware (Limine non è firmato) e riavvia la live." >&2
   exit 1
 fi
-
-# Chiave sops: controllo prima di cancellare il disco.
-case "$HOST" in
-  nitro | gerry)
-    if [ -z "$SOPS_KEY" ] || [ ! -f "$SOPS_KEY" ]; then
-      echo "ERRORE: per $HOST serve la chiave age dell'host." >&2
-      echo "Metti la chiave (riga AGE-SECRET-KEY-...) in un file e rilancia con:" >&2
-      echo "  sudo ./install.sh $HOST --sops-key /percorso/chiave.txt" >&2
-      exit 1
-    fi
-    ;;
-esac
 
 # Dispositivi configurati nel disko.nix dell'host, nell'ordine del file.
 mapfile -t CONFIGURED_DISKS < <(sed -n 's/^[[:space:]]*device = "\([^"]*\)";.*/\1/p' "$DISKO_FILE")

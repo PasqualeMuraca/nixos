@@ -94,7 +94,7 @@ cd ~/nixos
 sudo ./install.sh <host>
 ```
 
-Per `nitro` e `gerry` aggiungi `--sops-key /percorso/chiave.txt`. Lo script controlla UEFI, legge i dischi da `hosts/<host>/disko.nix`, esegue disko e `nixos-install` e copia il repo nel sistema. Dettagli in [docs/install.md](docs/install.md).
+Per `nitro` e `gerry` puoi aggiungere `--sops-key /percorso/chiave.txt`; è opzionale, ma senza la chiave i segreti sops (come i profili Wi-Fi) non saranno disponibili al primo avvio. Lo script controlla UEFI, legge i dischi da `hosts/<host>/disko.nix`, esegue disko e `nixos-install` e copia il repo nel sistema. Dettagli in [docs/install.md](docs/install.md).
 
 ## Comandi comuni
 

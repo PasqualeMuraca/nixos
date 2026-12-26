@@ -42,17 +42,17 @@ privata di gerry va recuperata da KeePassXC. La chiave pubblica configurata in
 age19f7m4d9x5r38g4686vdktxec45m9kls82yfzwpq96cpgxnr6epsscf4tyu
 ```
 
-Metti la chiave privata in un file **fuori dal repo** (USB o `/tmp`), con una
-sola riga:
+Se disponibile, metti la chiave privata in un file **fuori dal repo** (USB o
+`/tmp`), con una sola riga:
 
 ```text
 AGE-SECRET-KEY-...
 ```
 
-`install.sh gerry` rifiuta di partire senza `--sops-key`, per evitare un
-sistema che al primo boot non può decifrare i profili Wi-Fi. Inoltre gerry non
-ha porta Ethernet: senza chiave e senza collegamento manuale rischi di restare
-offline dopo il reboot.
+`--sops-key` è opzionale: senza la chiave l'installazione prosegue, ma al primo
+boot sops non potrà decifrare i profili Wi-Fi. gerry non ha porta Ethernet:
+senza chiave dovrai predisporre un collegamento manuale (per esempio tethering
+USB) per riconnetterti e installare la chiave successivamente.
 
 ## 1. Prepara e avvia la live
 
@@ -107,7 +107,7 @@ lsblk -o NAME,SIZE,TYPE,MODEL,FSTYPE,MOUNTPOINTS
 Devi vedere l'NVMe WDC da ~238 GB come `/dev/nvme0n1`. Se il nome è diverso,
 correggi `device` in `hosts/gerry/disko.nix`.
 
-## 5. Prepara la chiave age
+## 5. (Opzionale) Prepara la chiave age
 
 Copia la chiave fuori dal repo, per esempio in `/tmp/gerry-age.txt`, e verifica:
 
@@ -120,9 +120,18 @@ Non deve stare dentro `~/nixos`, altrimenti lo script la rifiuta.
 
 ## 6. Lancia l'installer
 
+Con chiave:
+
 ```bash
 cd ~/nixos
 sudo ./install.sh gerry --sops-key /tmp/gerry-age.txt
+```
+
+Senza chiave:
+
+```bash
+cd ~/nixos
+sudo ./install.sh gerry
 ```
 
 Lo script:
@@ -131,7 +140,7 @@ Lo script:
 2. cancella e ripartiziona `/dev/nvme0n1` con disko (ESP 2 GB + Btrfs `@`,
    `@home`, `@nix`, `@snapshots`);
 3. monta tutto sotto `/mnt`;
-4. copia la chiave in `/mnt/var/lib/sops-nix/key.txt` (permessi 600);
+4. copia la chiave in `/mnt/var/lib/sops-nix/key.txt` (permessi 600), se passata;
 5. esegue `nixos-install --flake .#gerry` usando la cache CachyOS;
 6. copia il repo in `/mnt/home/pasquale/nixos`.
 
@@ -143,12 +152,12 @@ Alla conferma scrivi `YES`. Il download può richiedere tempo.
 findmnt -R /mnt
 ls -l /mnt/boot/efi/limine/BOOTX64.EFI /mnt/boot/limine/limine.conf
 sudo efibootmgr -v | grep -i limine
-ls -l /mnt/var/lib/sops-nix/key.txt
 ls -l /mnt/home/pasquale/nixos/flake.nix
 ```
 
-Devi vedere montati `/mnt/boot`, `/mnt/home`, `/mnt/nix`, `/mnt/.snapshots`,
-Limine presente e la chiave con permessi `-rw-------`.
+Devi vedere montati `/mnt/boot`, `/mnt/home`, `/mnt/nix` e `/mnt/.snapshots`,
+con Limine presente. Se hai passato la chiave, verifica anche i permessi
+`-rw-------` di `/mnt/var/lib/sops-nix/key.txt`.
 
 ## 8. Riavvia e fai il primo accesso
 

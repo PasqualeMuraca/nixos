@@ -55,9 +55,8 @@ fatte; quelle non spuntate sono da decidere/implementare.
   - verifica anche il mountpoint `/mnt/.snapshots` (e `/mnt/data` su `rog`);
   - valida gli argomenti `--disk`/`--sops-key`, accetta solo dischi interi e
     risolve i percorsi relativi della chiave prima del `cd`.
-- [ ] Verificare che la chiave age dell'host sia in
-  `/var/lib/sops-nix/key.txt` sul sistema reinstallato (obbligatoria per
-  `gerry` e `nitro`, altrimenti niente profili Wi-Fi).
+- [ ] Se installato senza chiave age, aggiungerla in
+  `/var/lib/sops-nix/key.txt` su `gerry`/`nitro` per abilitare i profili Wi-Fi.
 
 ## Migliorie per gerry / altri host
 
