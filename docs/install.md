@@ -1,5 +1,9 @@
 # Installazione
 
+Per una guida passo passo specifica su `gerry` (backup, chiave sops, ISO
+minimal, verifiche post-installazione) vedi
+[install-gerry.md](install-gerry.md).
+
 ## Requisiti generali
 
 - Avvia la live in modalità **UEFI** (Limine è configurato solo per EFI).

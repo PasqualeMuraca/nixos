@@ -78,6 +78,7 @@ hosts/gerry/disko.nix                         # NVMe singolo (dietro VMD)
 hosts/vm/default.nix                          # manifest della VM
 hosts/vm/disko.nix                            # disco virtio /dev/vda
 docs/install.md                               # disco, Limine, installazione PC e VM
+docs/install-gerry.md                         # guida passo passo per installare gerry da zero
 docs/secrets.md                               # Wi-Fi, eduroam e sops
 docs/hardware.md                              # schermi, Bluetooth/OpenLogi, NVIDIA e kernel
 docs/dns.md                                   # DNS Cloudflare DoH
@@ -116,6 +117,7 @@ Altri dettagli in [docs/troubleshooting.md](docs/troubleshooting.md).
 ## Documentazione
 
 - [docs/install.md](docs/install.md): preparazione del disco, Limine, installazione da live ISO (PC e VM).
+- [docs/install-gerry.md](docs/install-gerry.md): guida passo passo per installare gerry da zero dalla ISO minimal.
 - [docs/secrets.md](docs/secrets.md): profili Wi-Fi/eduroam e gestione segreti con sops.
 - [docs/hardware.md](docs/hardware.md): monitor, Bluetooth/OpenLogi, PRIME NVIDIA e kernel.
 - [docs/dns.md](docs/dns.md): DNS cifrato Cloudflare e eccezione eduroam.
